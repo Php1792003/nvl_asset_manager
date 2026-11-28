@@ -1,0 +1,109 @@
+<!-- backend/src/main/resources/templates/notifications/list.html -->
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Thông báo</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h1 class="h4 fw-bold mb-1">Thông báo của tôi</h1>
+            <p class="text-muted small mb-0">
+                Bạn có <strong th:text="${unreadNotificationCount}">0</strong> thông báo chưa đọc
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <div class="btn-group btn-group-sm" role="group">
+                <a th:href="@{/notifications(unreadOnly=false)}" class="btn"
+                   th:classappend="${!unreadOnly} ? 'btn-primary' : 'btn-outline-secondary'">Tất cả</a>
+                <a th:href="@{/notifications(unreadOnly=true)}" class="btn"
+                   th:classappend="${unreadOnly} ? 'btn-primary' : 'btn-outline-secondary'">Chưa đọc</a>
+            </div>
+            <form th:action="@{/notifications/read-all}" method="post" class="m-0"
+                  th:if="${unreadNotificationCount != null and unreadNotificationCount > 0}"
+                  data-confirm="Đánh dấu toàn bộ thông báo chưa đọc thành đã đọc?"
+                  data-confirm-title="Đánh dấu tất cả đã đọc"
+                  data-confirm-ok="Đánh dấu đã đọc"
+                  data-confirm-variant="primary">
+                <button type="submit" class="btn btn-sm btn-outline-success">
+                    <i class="bi bi-check2-all me-1"></i>Đánh dấu tất cả đã đọc
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="list-group list-group-flush">
+            <div th:if="${notificationsPage.empty}" class="text-center text-muted py-5">
+                <i class="bi bi-bell-slash fs-1 d-block mb-2 opacity-50"></i>
+                <span th:text="${unreadOnly ? 'Bạn đã đọc hết mọi thông báo.' : 'Chưa có thông báo nào.'}"></span>
+            </div>
+
+            <div th:each="n : ${notificationsPage.content}"
+                 class="list-group-item p-3"
+                 th:classappend="${!n.readFlag} ? ' bg-primary-subtle bg-opacity-25' : ''">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                    <div class="d-flex align-items-start gap-3 flex-grow-1">
+                        <div class="rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                             th:classappend="'bg-' + ${n.type.badgeClass} + '-subtle text-' + ${n.type.badgeClass}"
+                             style="width: 40px; height: 40px;">
+                            <i class="bi fs-5" th:classappend="${n.type.icon}"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                <span class="fw-bold" th:text="${n.title}">Tiêu đề</span>
+                                <span class="badge" th:classappend="'text-bg-' + ${n.type.badgeClass}"
+                                      th:text="${n.type.label}">Loại</span>
+                                <span th:if="${!n.readFlag}" class="badge text-bg-primary">Mới</span>
+                                <span th:if="${n.sentEmail}" class="badge text-bg-light border text-muted">
+                                    <i class="bi bi-envelope-check me-1"></i>Đã gửi email
+                                </span>
+                            </div>
+                            <p class="mb-1 small text-secondary" th:text="${n.content}">Nội dung thông báo</p>
+                            <div class="small text-muted">
+                                <i class="bi bi-clock me-1"></i>
+                                <span th:text="${#temporals.format(n.createdAt, 'dd/MM/yyyy HH:mm')}">01/01/2026 07:00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 align-items-center">
+                        <a th:if="${n.linkUrl != null}" th:href="${n.linkUrl}"
+                           class="btn btn-sm btn-outline-primary">Xem chi tiết</a>
+                        <form th:if="${!n.readFlag}" th:action="@{/notifications/{id}/read(id=${n.id})}"
+                              method="post" class="m-0">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary btn-icon" title="Đánh dấu đã đọc">
+                                <i class="bi bi-check2"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-footer bg-white" th:if="${notificationsPage.totalPages > 1}">
+            <nav aria-label="Phân trang" class="d-flex justify-content-between align-items-center">
+                <div class="small text-muted">
+                    Trang <strong th:text="${notificationsPage.number + 1}">1</strong> /
+                    <strong th:text="${notificationsPage.totalPages}">1</strong>
+                </div>
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item" th:classappend="${notificationsPage.first} ? ' disabled'">
+                        <a class="page-link"
+                           th:href="@{/notifications(page=${notificationsPage.number - 1}, unreadOnly=${unreadOnly})}">&laquo; Trước</a>
+                    </li>
+                    <li class="page-item" th:classappend="${notificationsPage.last} ? ' disabled'">
+                        <a class="page-link"
+                           th:href="@{/notifications(page=${notificationsPage.number + 1}, unreadOnly=${unreadOnly})}">Sau &raquo;</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+</div>
+</body>
+</html>

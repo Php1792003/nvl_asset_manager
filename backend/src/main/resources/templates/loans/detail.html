@@ -1,0 +1,187 @@
+<!-- backend/src/main/resources/templates/loans/detail.html -->
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="'Phiếu mượn #' + ${loan.id}">Chi tiết phiếu mượn</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <h1 class="h4 fw-bold mb-0" th:text="'Phiếu cấp phát #PM-' + ${loan.id}">Phiếu cấp phát</h1>
+                <span th:if="${loan.open and loan.overdueDaysAt(today) > 0}" class="badge text-bg-danger"
+                      th:text="'Quá hạn ' + ${loan.overdueDaysAt(today)} + ' ngày'"></span>
+                <span th:unless="${loan.open and loan.overdueDaysAt(today) > 0}" class="badge"
+                      th:classappend="'text-bg-' + ${loan.status.badgeClass}"
+                      th:text="${loan.status.label}"></span>
+            </div>
+            <p class="text-muted small mb-0">
+                Thiết bị <strong th:text="${loan.asset.assetCode}"></strong> &mdash;
+                <span th:text="${loan.asset.name}"></span>
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a th:href="@{/loans/{id}/slip.pdf(id=${loan.id})}" target="_blank" class="btn btn-outline-dark btn-sm">
+                <i class="bi bi-file-earmark-pdf me-1"></i>Phiếu cấp phát PDF
+            </a>
+            <a th:if="${!loan.open}"
+               th:href="@{/loans/{id}/return-report.pdf(id=${loan.id})}" target="_blank"
+               class="btn btn-sm"
+               th:classappend="${loan.conditionOnReturn != null and loan.conditionOnReturn.name() == 'DAMAGED'} ? 'btn-danger' : 'btn-outline-primary'">
+                <i class="bi bi-file-earmark-medical me-1"></i>
+                <span th:text="${loan.conditionOnReturn != null and loan.conditionOnReturn.name() == 'DAMAGED' ? 'Biên bản hư hỏng PDF' : 'Biên bản thu hồi PDF'}">Biên bản thu hồi PDF</span>
+            </a>
+            <a sec:authorize="hasAnyRole('MANAGER','ADMIN')" th:if="${loan.open}"
+               th:href="@{/scan/{token}(token=${loan.asset.qrToken})}" class="btn btn-primary btn-sm">
+                <i class="bi bi-box-arrow-in-left me-1"></i>Nhận trả / Gia hạn
+            </a>
+            <a sec:authorize="hasAnyRole('MANAGER','ADMIN')" th:href="@{/loans}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i>Danh sách phiếu
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <i class="bi bi-box-seam me-2 text-primary"></i>Thông tin cấp phát
+                </div>
+                <div class="card-body">
+                    <dl class="row small mb-0">
+                        <dt class="col-sm-4 text-muted">Thiết bị</dt>
+                        <dd class="col-sm-8">
+                            <a th:href="@{/assets/{id}(id=${loan.asset.id})}" class="fw-semibold text-decoration-none"
+                               th:text="${loan.asset.assetCode} + ' - ' + ${loan.asset.name}"></a>
+                        </dd>
+
+                        <dt class="col-sm-4 text-muted">Người mượn</dt>
+                        <dd class="col-sm-8">
+                            <span class="fw-semibold" th:text="${loan.borrower.fullName}"></span>
+                            <span class="text-muted" th:if="${loan.borrower.department != null}"
+                                  th:text="' (' + ${loan.borrower.department.name} + ')'"></span>
+                        </dd>
+
+                        <dt class="col-sm-4 text-muted">Người giao</dt>
+                        <dd class="col-sm-8" th:text="${loan.issuedBy.fullName}">-</dd>
+
+                        <dt class="col-sm-4 text-muted">Thời điểm cấp</dt>
+                        <dd class="col-sm-8" th:text="${#temporals.format(loan.issuedAt, 'dd/MM/yyyy HH:mm')}">-</dd>
+
+                        <dt class="col-sm-4 text-muted">Hạn trả dự kiến</dt>
+                        <dd class="col-sm-8 fw-bold" th:text="${#temporals.format(loan.dueDate, 'dd/MM/yyyy')}">-</dd>
+
+                        <dt class="col-sm-4 text-muted">Tình trạng lúc giao</dt>
+                        <dd class="col-sm-8">
+                            <span class="badge" th:classappend="'text-bg-' + ${loan.conditionOnIssue.badgeClass}"
+                                  th:text="${loan.conditionOnIssue.label}"></span>
+                        </dd>
+
+                        <dt class="col-sm-4 text-muted">Số lần gia hạn</dt>
+                        <dd class="col-sm-8" th:text="${loan.extendedCount} + '/' + ${maxExtensions}">0/2</dd>
+
+                        <dt class="col-sm-4 text-muted">Mục đích sử dụng</dt>
+                        <dd class="col-sm-8 mb-0" th:text="${loan.purpose ?: '-'}">-</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <i class="bi bi-box-arrow-in-left me-2 text-success"></i>Thông tin hoàn trả
+                </div>
+                <div class="card-body">
+                    <div th:if="${loan.open}" class="text-center text-muted py-4">
+                        <i class="bi bi-hourglass-split fs-2 d-block mb-2"></i>
+                        Thiết bị chưa được hoàn trả.
+                    </div>
+                    <dl th:if="${!loan.open}" class="row small mb-0">
+                        <dt class="col-sm-4 text-muted">Thời điểm trả</dt>
+                        <dd class="col-sm-8" th:text="${#temporals.format(loan.returnedAt, 'dd/MM/yyyy HH:mm')}">-</dd>
+
+                        <dt class="col-sm-4 text-muted">Người nhận lại</dt>
+                        <dd class="col-sm-8" th:text="${loan.receivedBy != null ? loan.receivedBy.fullName : '-'}">-</dd>
+
+                        <dt class="col-sm-4 text-muted">Tình trạng lúc trả</dt>
+                        <dd class="col-sm-8">
+                            <span th:if="${loan.conditionOnReturn != null}" class="badge"
+                                  th:classappend="'text-bg-' + ${loan.conditionOnReturn.badgeClass}"
+                                  th:text="${loan.conditionOnReturn.label}"></span>
+                        </dd>
+
+                        <dt class="col-sm-4 text-muted">Tình hình đúng hạn</dt>
+                        <dd class="col-sm-8">
+                            <span th:if="${loan.lateReturn}" class="badge text-bg-danger"
+                                  th:text="'Trả trễ ' + ${loan.lateDays} + ' ngày'"></span>
+                            <span th:if="${!loan.lateReturn}" class="badge text-bg-success">Đúng hạn</span>
+                        </dd>
+
+                        <dt class="col-sm-4 text-muted">Ghi chú nhận trả</dt>
+                        <dd class="col-sm-8" th:text="${loan.returnNote ?: '-'}">-</dd>
+
+                        <th:block th:if="${loan.returnImageUrl != null}">
+                            <dt class="col-sm-4 text-muted">Ảnh lúc trả</dt>
+                            <dd class="col-sm-8 mb-0">
+                                <a th:href="${loan.returnImageUrl}" target="_blank">
+                                    <img th:src="${loan.returnImageUrl}" alt="Ảnh lúc nhận trả"
+                                         class="img-thumbnail" style="max-height: 180px;">
+                                </a>
+                            </dd>
+                        </th:block>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Linked Damage Report & Follow-Up Handling Card -->
+    <div th:if="${damageReport != null}" class="card border-danger mt-4">
+        <div class="card-header bg-danger-subtle text-danger-emphasis d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span>
+                <i class="bi bi-flag-fill me-2"></i>
+                Hồ sơ hư hỏng phát sinh khi thu hồi (<strong th:text="'#BH-' + ${damageReport.id}">#BH-1</strong>)
+            </span>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge" th:classappend="'text-bg-' + ${damageReport.severity.badgeClass}"
+                      th:text="'Mức độ: ' + ${damageReport.severity.label}">Nghiêm trọng</span>
+                <span class="badge" th:classappend="'text-bg-' + ${damageReport.status.badgeClass}"
+                      th:text="${damageReport.status.label}">Mới báo</span>
+            </div>
+        </div>
+        <div class="card-body">
+            <p class="small mb-3" th:text="${damageReport.description}">Mô tả hư hỏng</p>
+            <div class="d-flex flex-wrap gap-2">
+                <a th:href="@{/loans/{id}/return-report.pdf(id=${loan.id})}" target="_blank"
+                   class="btn btn-danger btn-sm">
+                    <i class="bi bi-printer me-1"></i>In Biên bản xác nhận hư hỏng (3 bên ký)
+                </a>
+                <a sec:authorize="hasAnyRole('MANAGER','ADMIN')"
+                   th:if="${damageReport.open and loan.asset.status.name() != 'ON_LOAN'}"
+                   th:href="@{/maintenance/new(damageReportId=${damageReport.id})}"
+                   class="btn btn-warning btn-sm">
+                    <i class="bi bi-tools me-1"></i>Tạo phiếu sửa chữa / bảo hành
+                </a>
+                <a sec:authorize="hasAnyRole('MANAGER','ADMIN')"
+                   th:href="@{/recommendations}"
+                   class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-clipboard2-check me-1"></i>Đề xuất thanh lý / mua sắm (BGH)
+                </a>
+                <a sec:authorize="hasAnyRole('MANAGER','ADMIN')"
+                   th:href="@{/damage-reports}"
+                   class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-list-ul me-1"></i>Quản lý báo hỏng
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

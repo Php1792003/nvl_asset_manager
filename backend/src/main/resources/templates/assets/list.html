@@ -1,0 +1,353 @@
+<!-- backend/src/main/resources/templates/assets/list.html -->
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Danh sách thiết bị</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h1 class="h4 fw-bold mb-1">Quản lý thiết bị &amp; cơ sở vật chất</h1>
+            <p class="text-muted small mb-0">
+                Tổng cộng <strong th:text="${assetsPage.totalElements}">0</strong> thiết bị đang quản lý
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" id="openQrPrintModalBtn" class="btn btn-outline-dark btn-sm" disabled
+                    data-bs-toggle="modal" data-bs-target="#qrPrintModal">
+                <i class="bi bi-printer me-1"></i>In tem QR (<span id="selectedCountBadge">0</span>)
+            </button>
+            <a th:href="@{/assets/import}" class="btn btn-outline-success btn-sm">
+                <i class="bi bi-file-earmark-excel me-1"></i>Nhập Excel
+            </a>
+            <a th:href="@{/assets/new}" class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-lg me-1"></i>Thêm thiết bị
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form th:action="@{/assets}" method="get" class="row g-2 align-items-end">
+                <div class="col-md-3">
+                    <label for="keyword" class="form-label small fw-semibold mb-1">Từ khóa</label>
+                    <input type="text" id="keyword" name="keyword" th:value="${keyword}"
+                           class="form-control form-control-sm" placeholder="Mã TB, tên, hãng, model, serial...">
+                </div>
+                <div class="col-md-2">
+                    <label for="categoryId" class="form-label small fw-semibold mb-1">Loại thiết bị</label>
+                    <select id="categoryId" name="categoryId" class="form-select form-select-sm">
+                        <option value="">-- Tất cả --</option>
+                        <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"
+                                th:selected="${c.id == selectedCategoryId}"></option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label for="locationId" class="form-label small fw-semibold mb-1">Vị trí</label>
+                    <select id="locationId" name="locationId" class="form-select form-select-sm">
+                        <option value="">-- Tất cả --</option>
+                        <option th:each="l : ${locations}" th:value="${l.id}" th:text="${l.name}"
+                                th:selected="${l.id == selectedLocationId}"></option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label for="status" class="form-label small fw-semibold mb-1">Trạng thái</label>
+                    <select id="status" name="status" class="form-select form-select-sm">
+                        <option value="">-- Tất cả --</option>
+                        <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}"
+                                th:selected="${s == selectedStatus}"></option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label for="condition" class="form-label small fw-semibold mb-1">Tình trạng</label>
+                            <select id="condition" name="condition" class="form-select form-select-sm">
+                                <option value="">-- Tất cả --</option>
+                                <option th:each="cd : ${conditions}" th:value="${cd}" th:text="${cd.label}"
+                                        th:selected="${cd == selectedCondition}"></option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label for="healthLevel" class="form-label small fw-semibold mb-1">Sức khỏe</label>
+                            <select id="healthLevel" name="healthLevel" class="form-select form-select-sm">
+                                <option value="">-- Tất cả --</option>
+                                <option th:each="hl : ${healthLevels}" th:value="${hl}" th:text="${hl.label}"
+                                        th:selected="${hl == selectedHealthLevel}"></option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 d-flex justify-content-end gap-2 mt-2">
+                    <a th:href="@{/assets}" class="btn btn-outline-secondary btn-sm">Đặt lại</a>
+                    <button type="submit" class="btn btn-primary btn-sm px-3">
+                        <i class="bi bi-funnel me-1"></i>Lọc thiết bị
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Assets Table -->
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 small">
+                <thead>
+                <tr>
+                    <th style="width: 36px;">
+                        <input type="checkbox" class="form-check-input" id="selectAllAssets" title="Chọn tất cả trang này">
+                    </th>
+                    <th>
+                        <a class="text-decoration-none text-dark"
+                           th:href="@{/assets(keyword=${keyword},categoryId=${selectedCategoryId},locationId=${selectedLocationId},status=${selectedStatus},condition=${selectedCondition},healthLevel=${selectedHealthLevel},sort='assetCode',dir=${sort == 'assetCode' ? reverseDir : 'asc'})}">
+                            Mã TB
+                            <i class="bi" th:if="${sort == 'assetCode'}"
+                               th:classappend="${dir == 'asc'} ? 'bi-caret-up-fill' : 'bi-caret-down-fill'"></i>
+                        </a>
+                    </th>
+                    <th>
+                        <a class="text-decoration-none text-dark"
+                           th:href="@{/assets(keyword=${keyword},categoryId=${selectedCategoryId},locationId=${selectedLocationId},status=${selectedStatus},condition=${selectedCondition},healthLevel=${selectedHealthLevel},sort='name',dir=${sort == 'name' ? reverseDir : 'asc'})}">
+                            Thiết bị
+                            <i class="bi" th:if="${sort == 'name'}"
+                               th:classappend="${dir == 'asc'} ? 'bi-caret-up-fill' : 'bi-caret-down-fill'"></i>
+                        </a>
+                    </th>
+                    <th>Loại</th>
+                    <th>Vị trí</th>
+                    <th>
+                        <a class="text-decoration-none text-dark"
+                           th:href="@{/assets(keyword=${keyword},categoryId=${selectedCategoryId},locationId=${selectedLocationId},status=${selectedStatus},condition=${selectedCondition},healthLevel=${selectedHealthLevel},sort='status',dir=${sort == 'status' ? reverseDir : 'asc'})}">
+                            Trạng thái
+                            <i class="bi" th:if="${sort == 'status'}"
+                               th:classappend="${dir == 'asc'} ? 'bi-caret-up-fill' : 'bi-caret-down-fill'"></i>
+                        </a>
+                    </th>
+                    <th>
+                        <a class="text-decoration-none text-dark"
+                           th:href="@{/assets(keyword=${keyword},categoryId=${selectedCategoryId},locationId=${selectedLocationId},status=${selectedStatus},condition=${selectedCondition},healthLevel=${selectedHealthLevel},sort='conditionLevel',dir=${sort == 'conditionLevel' ? reverseDir : 'asc'})}">
+                            Tình trạng
+                        </a>
+                    </th>
+                    <th>
+                        <a class="text-decoration-none text-dark"
+                           th:href="@{/assets(keyword=${keyword},categoryId=${selectedCategoryId},locationId=${selectedLocationId},status=${selectedStatus},condition=${selectedCondition},healthLevel=${selectedHealthLevel},sort='healthScore',dir=${sort == 'healthScore' ? reverseDir : 'asc'})}">
+                            Sức khỏe
+                            <i class="bi" th:if="${sort == 'healthScore'}"
+                               th:classappend="${dir == 'asc'} ? 'bi-caret-up-fill' : 'bi-caret-down-fill'"></i>
+                        </a>
+                    </th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${assetsPage.empty}">
+                    <td colspan="9" class="text-center text-muted py-5">
+                        <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                        Không tìm thấy thiết bị nào phù hợp bộ lọc.
+                    </td>
+                </tr>
+                <tr th:each="asset : ${assetsPage.content}">
+                    <td>
+                        <input type="checkbox" class="form-check-input asset-checkbox" th:value="${asset.id}">
+                    </td>
+                    <td class="text-nowrap">
+                        <a th:href="@{/assets/{id}(id=${asset.id})}"
+                           class="fw-semibold text-decoration-none" th:text="${asset.assetCode}">TB-2026-00001</a>
+                    </td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <img th:if="${asset.imageUrl != null}" th:src="${asset.imageUrl}"
+                                 class="asset-thumb" alt="Ảnh thiết bị">
+                            <div>
+                                <a th:href="@{/assets/{id}(id=${asset.id})}"
+                                   class="fw-semibold text-dark text-decoration-none" th:text="${asset.name}">Tên thiết bị</a>
+                                <div class="text-muted" style="font-size: 0.75rem;"
+                                     th:if="${asset.brand != null or asset.model != null}"
+                                     th:text="${(asset.brand ?: '') + (asset.model != null ? ' ' + asset.model : '')}">
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td th:text="${asset.category.name}">Loại</td>
+                    <td th:text="${asset.location != null ? asset.location.name : '-'}">Vị trí</td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="'text-bg-' + ${asset.status.badgeClass}"
+                              th:text="${asset.status.label}">Trạng thái</span>
+                    </td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="'text-bg-' + ${asset.conditionLevel.badgeClass}"
+                              th:text="${asset.conditionLevel.label}">Tình trạng</span>
+                    </td>
+                    <td class="text-nowrap">
+                        <th:block th:if="${asset.healthScore != null and asset.healthLevel != null}">
+                            <span class="badge health-badge"
+                                  th:classappend="'text-bg-' + ${asset.healthLevel.badgeClass}"
+                                  th:text="${asset.healthScore} + ' · ' + ${asset.healthLevel.label}">85 · Tốt</span>
+                        </th:block>
+                        <span th:if="${asset.healthScore == null}" class="text-muted">Chưa tính</span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <div class="d-inline-flex align-items-center gap-1">
+                            <a th:href="@{/assets/{id}(id=${asset.id})}"
+                               class="btn btn-sm btn-outline-secondary btn-icon" title="Xem chi tiết">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a th:href="@{/assets/{id}/qr.png(id=${asset.id},size=320)}" target="_blank"
+                               class="btn btn-sm btn-outline-dark btn-icon" title="Xem mã QR">
+                                <i class="bi bi-qr-code"></i>
+                            </a>
+                            <a th:href="@{/assets/{id}/edit(id=${asset.id})}"
+                               class="btn btn-sm btn-outline-primary btn-icon" title="Chỉnh sửa">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <form th:action="@{/assets/{id}/delete(id=${asset.id})}" method="post" class="d-inline m-0"
+                                  data-confirm="Bạn có chắc chắn muốn xóa thiết bị này khỏi danh sách quản lý?"
+                                  data-confirm-title="Xác nhận xóa thiết bị"
+                                  data-confirm-ok="Xóa thiết bị"
+                                  data-confirm-variant="danger">
+                                <button type="submit" class="btn btn-sm btn-outline-danger btn-icon" title="Xóa"
+                                        th:disabled="${asset.status.name() == 'ON_LOAN'}">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer bg-white" th:if="${assetsPage.totalPages > 1}">
+            <div th:replace="~{fragments/pagination :: pagination(${assetsPage}, '/assets')}"></div>
+        </div>
+    </div>
+
+    <!-- Batch QR Print Modal -->
+    <div class="modal fade" id="qrPrintModal" tabindex="-1" aria-labelledby="qrPrintModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form th:action="@{/assets/qr/print}" method="post" target="_blank" id="qrPrintForm">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold" id="qrPrintModalLabel">
+                            <i class="bi bi-qr-code me-2 text-primary"></i>In hàng loạt tem QR (A4 PDF)
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-info small py-2">
+                            Đã chọn <strong id="modalSelectedCount">0</strong> thiết bị để xuất tem QR.
+                        </div>
+                        <div id="qrSelectedHiddenInputs"></div>
+
+                        <div class="row g-3">
+                            <div class="col-6">
+                                <label for="qrColumns" class="form-label small fw-semibold">Số cột / trang A4</label>
+                                <input type="number" id="qrColumns" name="columns" min="1" max="5"
+                                       th:value="${qrLabelDefaults.columns}" class="form-control">
+                            </div>
+                            <div class="col-6">
+                                <label for="qrRows" class="form-label small fw-semibold">Số hàng / trang A4</label>
+                                <input type="number" id="qrRows" name="rows" min="1" max="12"
+                                       th:value="${qrLabelDefaults.rows}" class="form-control">
+                            </div>
+                            <div class="col-6">
+                                <label for="qrMarginMm" class="form-label small fw-semibold">Lề trang (mm)</label>
+                                <input type="number" id="qrMarginMm" name="marginMm" min="4" max="25" step="0.5"
+                                       th:value="${qrLabelDefaults.marginMm}" class="form-control">
+                            </div>
+                            <div class="col-6">
+                                <label for="qrGapMm" class="form-label small fw-semibold">Khoảng cách tem (mm)</label>
+                                <input type="number" id="qrGapMm" name="gapMm" min="0" max="10" step="0.5"
+                                       th:value="${qrLabelDefaults.gapMm}" class="form-control">
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="includeSchoolName"
+                                           name="includeSchoolName" value="true" checked>
+                                    <label class="form-check-label small" for="includeSchoolName">
+                                        Hiển thị tên trường trên mỗi tem QR
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-3">
+                            <div class="small text-muted mb-1">Gợi ý bố cục nhanh:</div>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button type="button" class="btn btn-outline-secondary qr-preset" data-cols="2" data-rows="5">2 &times; 5 (Tem lớn)</button>
+                                <button type="button" class="btn btn-outline-secondary qr-preset" data-cols="3" data-rows="8">3 &times; 8 (Chuẩn 24 tem)</button>
+                                <button type="button" class="btn btn-outline-secondary qr-preset" data-cols="4" data-rows="10">4 &times; 10 (Tem nhỏ)</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-file-earmark-pdf me-1"></i>Xuất file PDF
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="scripts">
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const selectAll = document.getElementById('selectAllAssets');
+    const checkboxes = Array.from(document.querySelectorAll('.asset-checkbox'));
+    const printBtn = document.getElementById('openQrPrintModalBtn');
+    const countBadge = document.getElementById('selectedCountBadge');
+    const modalCount = document.getElementById('modalSelectedCount');
+    const hiddenContainer = document.getElementById('qrSelectedHiddenInputs');
+
+    function syncSelection() {
+        const selected = checkboxes.filter(cb => cb.checked).map(cb => cb.value);
+        countBadge.textContent = selected.length;
+        modalCount.textContent = selected.length;
+        printBtn.disabled = selected.length === 0;
+        if (selectAll) {
+            selectAll.checked = checkboxes.length > 0 && selected.length === checkboxes.length;
+            selectAll.indeterminate = selected.length > 0 && selected.length < checkboxes.length;
+        }
+        hiddenContainer.innerHTML = '';
+        selected.forEach(function (id) {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'assetIds';
+            input.value = id;
+            hiddenContainer.appendChild(input);
+        });
+    }
+
+    if (selectAll) {
+        selectAll.addEventListener('change', function () {
+            checkboxes.forEach(cb => { cb.checked = selectAll.checked; });
+            syncSelection();
+        });
+    }
+    checkboxes.forEach(cb => cb.addEventListener('change', syncSelection));
+
+    document.querySelectorAll('.qr-preset').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            document.getElementById('qrColumns').value = btn.getAttribute('data-cols');
+            document.getElementById('qrRows').value = btn.getAttribute('data-rows');
+        });
+    });
+
+    syncSelection();
+});
+</script>
+</th:block>
+</body>
+</html>

@@ -1,0 +1,216 @@
+<!-- backend/src/main/resources/templates/loans/my-loans.html -->
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Thiết bị tôi đang mượn</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h1 class="h4 fw-bold mb-1">Thiết bị tôi đang mượn</h1>
+            <p class="text-muted small mb-0">Theo dõi hạn trả, yêu cầu gia hạn, báo hỏng và lịch sử mượn</p>
+        </div>
+        <a th:href="@{/scan}" class="btn btn-primary btn-sm">
+            <i class="bi bi-qr-code-scan me-1"></i>Quét mã QR
+        </a>
+    </div>
+
+    <!-- Active Loans Cards (Mobile-first) -->
+    <div class="mb-4">
+        <h2 class="h6 fw-bold text-uppercase text-muted mb-3">
+            Đang mượn (<span th:text="${#lists.size(activeLoans)}">0</span>)
+        </h2>
+
+        <div th:if="${#lists.isEmpty(activeLoans)}" class="card">
+            <div class="card-body text-center text-muted py-5">
+                <i class="bi bi-check-circle text-success fs-1 d-block mb-2"></i>
+                Hiện bạn không mượn thiết bị nào.
+            </div>
+        </div>
+
+        <div class="row g-3" th:if="${!#lists.isEmpty(activeLoans)}">
+            <div class="col-md-6" th:each="loan : ${activeLoans}">
+                <div class="card h-100"
+                     th:classappend="${loan.overdueDaysAt(today) > 0} ? ' border-danger' : ''">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                            <div>
+                                <span class="badge text-bg-dark mb-1" th:text="${loan.asset.assetCode}">TB-2026-00001</span>
+                                <h3 class="h6 fw-bold mb-0">
+                                    <a th:href="@{/assets/{id}(id=${loan.asset.id})}"
+                                       class="text-decoration-none text-dark" th:text="${loan.asset.name}">Tên thiết bị</a>
+                                </h3>
+                            </div>
+                            <span th:if="${loan.overdueDaysAt(today) > 0}" class="badge text-bg-danger"
+                                  th:text="'Quá hạn ' + ${loan.overdueDaysAt(today)} + ' ngày'"></span>
+                            <span th:if="${loan.overdueDaysAt(today) == 0 and loan.daysUntilDue(today) <= 1}"
+                                  class="badge text-bg-warning">Sắp đến hạn</span>
+                            <span th:if="${loan.daysUntilDue(today) > 1}" class="badge text-bg-primary"
+                                  th:text="'Còn ' + ${loan.daysUntilDue(today)} + ' ngày'"></span>
+                        </div>
+
+                        <div class="small text-muted mb-3">
+                            <div><i class="bi bi-calendar-event me-1"></i>Ngày mượn:
+                                <span th:text="${#temporals.format(loan.issuedAt, 'dd/MM/yyyy')}"></span>
+                            </div>
+                            <div><i class="bi bi-alarm me-1"></i>Hạn trả:
+                                <strong th:classappend="${loan.overdueDaysAt(today) > 0} ? ' text-danger'"
+                                        th:text="${#temporals.format(loan.dueDate, 'dd/MM/yyyy')}"></strong>
+                                &middot; Gia hạn: <span th:text="${loan.extendedCount} + '/' + ${maxExtensions}"></span>
+                            </div>
+                            <div th:if="${loan.purpose != null}">
+                                <i class="bi bi-card-text me-1"></i><span th:text="${loan.purpose}"></span>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-primary flex-grow-1 open-extend-modal"
+                                    th:if="${loan.overdueDaysAt(today) == 0 and loan.extendedCount < maxExtensions}"
+                                    th:attr="data-loan-id=${loan.id},data-asset-label=${loan.asset.assetCode + ' - ' + loan.asset.name},data-due-date=${#temporals.format(loan.dueDate, 'dd/MM/yyyy')}"
+                                    data-bs-toggle="modal" data-bs-target="#extendRequestModal">
+                                <i class="bi bi-calendar-plus me-1"></i>Yêu cầu gia hạn
+                            </button>
+                            <a th:href="@{/damage-reports/new(assetId=${loan.asset.id})}"
+                               class="btn btn-sm btn-outline-danger flex-grow-1">
+                                <i class="bi bi-flag me-1"></i>Báo hỏng
+                            </a>
+                            <a th:href="@{/loans/{id}/slip.pdf(id=${loan.id})}" target="_blank"
+                               class="btn btn-sm btn-outline-secondary btn-icon" title="Phiếu cấp phát PDF">
+                                <i class="bi bi-file-earmark-pdf"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loan History -->
+    <div class="card">
+        <div class="card-header">
+            <i class="bi bi-clock-history me-2 text-primary"></i>Lịch sử mượn trả của tôi
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 small">
+                <thead>
+                <tr>
+                    <th>Thiết bị</th>
+                    <th>Ngày mượn</th>
+                    <th>Hạn trả</th>
+                    <th>Ngày trả</th>
+                    <th>Trạng thái</th>
+                    <th>Tình trạng trả</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${historyPage.empty}">
+                    <td colspan="6" class="text-center text-muted py-4">Chưa có lịch sử mượn thiết bị.</td>
+                </tr>
+                <tr th:each="h : ${historyPage.content}">
+                    <td>
+                        <a th:href="@{/assets/{id}(id=${h.asset.id})}" class="fw-semibold text-decoration-none"
+                           th:text="${h.asset.assetCode}">TB-2026-00001</a>
+                        <div class="text-muted" th:text="${h.asset.name}">Tên thiết bị</div>
+                    </td>
+                    <td class="text-nowrap" th:text="${#temporals.format(h.issuedAt, 'dd/MM/yyyy')}">-</td>
+                    <td class="text-nowrap" th:text="${#temporals.format(h.dueDate, 'dd/MM/yyyy')}">-</td>
+                    <td class="text-nowrap">
+                        <span th:if="${h.returnedAt != null}" th:text="${#temporals.format(h.returnedAt, 'dd/MM/yyyy')}"></span>
+                        <span th:if="${h.returnedAt == null}" class="text-muted">Chưa trả</span>
+                        <span th:if="${h.lateReturn}" class="badge text-bg-danger ms-1"
+                              th:text="'Trễ ' + ${h.lateDays} + ' ngày'"></span>
+                    </td>
+                    <td>
+                        <span th:if="${h.open and h.overdueDaysAt(today) > 0}" class="badge text-bg-danger">Quá hạn</span>
+                        <span th:unless="${h.open and h.overdueDaysAt(today) > 0}" class="badge"
+                              th:classappend="'text-bg-' + ${h.status.badgeClass}"
+                              th:text="${h.status.label}"></span>
+                    </td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <span th:if="${h.conditionOnReturn != null}" class="badge"
+                                  th:classappend="'text-bg-' + ${h.conditionOnReturn.badgeClass}"
+                                  th:text="${h.conditionOnReturn.label}"></span>
+                            <span th:if="${h.conditionOnReturn == null}" class="text-muted">-</span>
+                            <a th:if="${!h.open}"
+                               th:href="@{/loans/{id}/return-report.pdf(id=${h.id})}" target="_blank"
+                               class="btn btn-sm btn-icon"
+                               th:classappend="${h.conditionOnReturn != null and h.conditionOnReturn.name() == 'DAMAGED'} ? 'btn-outline-danger' : 'btn-outline-secondary'"
+                               th:title="${h.conditionOnReturn != null and h.conditionOnReturn.name() == 'DAMAGED' ? 'Biên bản hư hỏng PDF' : 'Biên bản thu hồi PDF'}">
+                                <i class="bi bi-file-earmark-medical"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer bg-white" th:if="${historyPage.totalPages > 1}">
+            <div th:replace="~{fragments/pagination :: pagination(${historyPage}, '/my-loans')}"></div>
+        </div>
+    </div>
+
+    <!-- Teacher Extension Request Modal -->
+    <div class="modal fade" id="extendRequestModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form id="extendRequestForm" th:action="@{/loans/0/extend-request}" method="post">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold">
+                            <i class="bi bi-calendar-plus me-2 text-primary"></i>Gửi yêu cầu gia hạn
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-light border small mb-3">
+                            <div class="fw-semibold" id="extendModalAssetLabel">Thiết bị</div>
+                            <div class="text-muted">Hạn trả hiện tại: <strong id="extendModalDueDate"></strong></div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="requestedDays" class="form-label small fw-semibold">Số ngày muốn gia hạn thêm</label>
+                            <select id="requestedDays" name="requestedDays" class="form-select" required>
+                                <option th:each="d : ${#numbers.sequence(1, maxExtensionDays)}"
+                                        th:value="${d}" th:text="${d} + ' ngày'" th:selected="${d == 3}"></option>
+                            </select>
+                            <div class="form-text">Tối đa 7 ngày/lần, tối đa 2 lần gia hạn cho mỗi phiếu mượn.</div>
+                        </div>
+                        <div class="mb-0">
+                            <label for="extendReason" class="form-label small fw-semibold">Lý do gia hạn</label>
+                            <textarea id="extendReason" name="reason" rows="3" class="form-control"
+                                      placeholder="Nêu rõ lý do cần gia hạn thêm thời gian sử dụng..." required></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-primary">Gửi yêu cầu duyệt</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="scripts">
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('extendRequestForm');
+    const labelEl = document.getElementById('extendModalAssetLabel');
+    const dueEl = document.getElementById('extendModalDueDate');
+    document.querySelectorAll('.open-extend-modal').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const loanId = btn.getAttribute('data-loan-id');
+            form.setAttribute('action', '/loans/' + loanId + '/extend-request');
+            labelEl.textContent = btn.getAttribute('data-asset-label') || '';
+            dueEl.textContent = btn.getAttribute('data-due-date') || '';
+        });
+    });
+});
+</script>
+</th:block>
+</body>
+</html>

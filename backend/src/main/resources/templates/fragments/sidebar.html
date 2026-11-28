@@ -1,0 +1,154 @@
+<!-- backend/src/main/resources/templates/fragments/sidebar.html -->
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<div th:fragment="navItems">
+    <ul class="nav flex-column">
+        <li class="nav-section-title">Chung</li>
+
+        <li class="nav-item">
+            <a class="nav-link" th:href="@{/dashboard}"
+               th:classappend="${currentPath != null and currentPath.startsWith('/dashboard')} ? ' active' : ''">
+                <i class="bi bi-speedometer2"></i>
+                <span>Tổng quan</span>
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link" th:href="@{/scan}"
+               th:classappend="${currentPath != null and currentPath.startsWith('/scan')} ? ' active' : ''">
+                <i class="bi bi-qr-code-scan"></i>
+                <span>Quét mã QR</span>
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link" th:href="@{/my-loans}"
+               th:classappend="${currentPath != null and currentPath.startsWith('/my-loans')} ? ' active' : ''">
+                <i class="bi bi-backpack2"></i>
+                <span>Thiết bị tôi đang mượn</span>
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link" th:href="@{/notifications}"
+               th:classappend="${currentPath != null and currentPath.startsWith('/notifications')} ? ' active' : ''">
+                <i class="bi bi-bell"></i>
+                <span class="flex-grow-1">Thông báo</span>
+                <span class="badge rounded-pill text-bg-primary"
+                      th:if="${unreadNotificationCount != null and unreadNotificationCount > 0}"
+                      th:text="${unreadNotificationCount}">0</span>
+            </a>
+        </li>
+
+        <!-- MANAGER & ADMIN Section -->
+        <th:block sec:authorize="hasAnyRole('MANAGER','ADMIN')">
+            <li class="nav-section-title">Quản lý thiết bị</li>
+
+            <li class="nav-item">
+                <a class="nav-link" th:href="@{/assets}"
+                   th:classappend="${currentPath != null and currentPath.startsWith('/assets')} ? ' active' : ''">
+                    <i class="bi bi-pc-display-horizontal"></i>
+                    <span>Danh sách thiết bị</span>
+                </a>
+            </li>
+
+            <li class="nav-item">
+                <a class="nav-link" th:href="@{/loans}"
+                   th:classappend="${currentPath != null and currentPath == '/loans'} ? ' active' : ''">
+                    <i class="bi bi-arrow-left-right"></i>
+                    <span>Cấp phát &amp; Mượn trả</span>
+                </a>
+            </li>
+
+            <li class="nav-item">
+                <a class="nav-link" th:href="@{/loans/overdue}"
+                   th:classappend="${currentPath != null and currentPath.startsWith('/loans/overdue')} ? ' active' : ''">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    <span class="flex-grow-1">Quá hạn trả</span>
+                    <span class="badge rounded-pill text-bg-danger"
+                          th:if="${overdueCount != null and overdueCount > 0}"
+                          th:text="${overdueCount}">0</span>
+                </a>
+            </li>
+
+            <li class="nav-item">
+                <a class="nav-link" th:href="@{/extensions}"
+                   th:classappend="${currentPath != null and currentPath.startsWith('/extensions')} ? ' active' : ''">
+                    <i class="bi bi-calendar-plus"></i>
+                    <span class="flex-grow-1">Yêu cầu gia hạn</span>
+                    <span class="badge rounded-pill text-bg-warning"
+                          th:if="${pendingExtensionCount != null and pendingExtensionCount > 0}"
+                          th:text="${pendingExtensionCount}">0</span>
+                </a>
+            </li>
+
+            <li class="nav-item">
+                <a class="nav-link" th:href="@{/damage-reports}"
+                   th:classappend="${currentPath != null and currentPath.startsWith('/damage-reports')} ? ' active' : ''">
+                    <i class="bi bi-flag"></i>
+                    <span>Báo hỏng thiết bị</span>
+                </a>
+            </li>
+
+            <li class="nav-item">
+                <a class="nav-link" th:href="@{/maintenance}"
+                   th:classappend="${currentPath != null and currentPath.startsWith('/maintenance')} ? ' active' : ''">
+                    <i class="bi bi-tools"></i>
+                    <span>Bảo trì &amp; Sửa chữa</span>
+                </a>
+            </li>
+
+            <li class="nav-item">
+                <a class="nav-link" th:href="@{/inventory}"
+                   th:classappend="${currentPath != null and currentPath.startsWith('/inventory')} ? ' active' : ''">
+                    <i class="bi bi-clipboard-check"></i>
+                    <span>Kiểm kê tài sản</span>
+                </a>
+            </li>
+
+            <li class="nav-section-title">AI &amp; Báo cáo</li>
+
+            <li class="nav-item">
+                <a class="nav-link" th:href="@{/recommendations}"
+                   th:classappend="${currentPath != null and currentPath.startsWith('/recommendations')} ? ' active' : ''">
+                    <i class="bi bi-cpu"></i>
+                    <span>Đề xuất bảo trì &amp; mua sắm</span>
+                </a>
+            </li>
+
+            <li class="nav-item">
+                <a class="nav-link" th:href="@{/reports}"
+                   th:classappend="${currentPath != null and currentPath.startsWith('/reports')} ? ' active' : ''">
+                    <i class="bi bi-file-earmark-bar-graph"></i>
+                    <span>Báo cáo &amp; Xuất file</span>
+                </a>
+            </li>
+        </th:block>
+
+        <!-- ADMIN ONLY Section -->
+        <th:block sec:authorize="hasRole('ADMIN')">
+            <li class="nav-section-title">Quản trị hệ thống</li>
+
+            <li class="nav-item">
+                <a class="nav-link" th:href="@{/admin/users}"
+                   th:classappend="${currentPath != null and currentPath.startsWith('/admin/users')} ? ' active' : ''">
+                    <i class="bi bi-people"></i>
+                    <span>Quản lý người dùng</span>
+                </a>
+            </li>
+
+            <li class="nav-item">
+                <a class="nav-link" th:href="@{/admin/audit-logs}"
+                   th:classappend="${currentPath != null and currentPath.startsWith('/admin/audit-logs')} ? ' active' : ''">
+                    <i class="bi bi-journal-text"></i>
+                    <span>Nhật ký thao tác</span>
+                </a>
+            </li>
+        </th:block>
+    </ul>
+</div>
+</body>
+</html>

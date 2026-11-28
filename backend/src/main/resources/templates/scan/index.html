@@ -1,0 +1,267 @@
+<!-- backend/src/main/resources/templates/scan/index.html -->
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Quét mã QR thiết bị</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="mx-auto" style="max-width: 560px;">
+        <div class="text-center mb-3">
+            <h1 class="h4 fw-bold mb-1">
+                <i class="bi bi-qr-code-scan text-primary me-2"></i>Quét mã QR thiết bị
+            </h1>
+            <p class="text-muted small mb-0">Hướng camera vào tem QR trên thiết bị hoặc nhập mã thiết bị thủ công</p>
+        </div>
+
+        <!-- Camera Scanner Card -->
+        <div class="card mb-3">
+            <div class="card-body p-3 p-sm-4">
+                <div class="qr-scanner-stage mb-3">
+                    <div id="qrPlaceholder" class="qr-scanner-placeholder">
+                        <div class="qr-scanner-placeholder-icon">
+                            <i class="bi bi-qr-code-scan"></i>
+                        </div>
+                        <div class="fw-semibold text-dark mb-1">Camera chưa được bật</div>
+                        <div class="small">Nhấn <strong>Bắt đầu quét camera</strong> bên dưới để hướng vào tem QR trên thiết bị.</div>
+                    </div>
+                    <div id="qr-reader" class="qr-scanner-box d-none"></div>
+                </div>
+
+                <!-- Camera Selector & Zoom Controls (shown when camera is active) -->
+                <div id="scanCameraTools" class="d-none d-flex flex-wrap justify-content-center align-items-center gap-2 mb-3">
+                    <select id="scanCameraSelect" class="form-select form-select-sm d-none"
+                            style="width: auto; max-width: 240px;" aria-label="Chọn camera"></select>
+                    <button type="button" id="toggleScanZoomBtn" class="btn btn-sm btn-outline-primary"
+                            title="Phóng vừa khung khi dùng camera dọc">
+                        <i class="bi bi-zoom-in"></i>Phóng vừa khung
+                    </button>
+                </div>
+
+                <div id="scannerStatus" class="alert alert-light border small py-2 mb-3 text-center">
+                    Nhấn <strong>Bắt đầu quét camera</strong> để mở máy ảnh.
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button type="button" id="startScanBtn" class="btn btn-primary scan-action-btn">
+                        <i class="bi bi-camera-video me-2"></i>Bắt đầu quét camera
+                    </button>
+                    <button type="button" id="stopScanBtn" class="btn btn-outline-danger scan-action-btn d-none">
+                        <i class="bi bi-stop-circle me-2"></i>Dừng camera
+                    </button>
+                    <label class="btn btn-outline-secondary mb-0">
+                        <i class="bi bi-image me-2"></i>Quét mã QR từ ảnh chụp
+                        <input type="file" id="qrImageFileInput" accept="image/*" class="d-none">
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Manual Lookup Card -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-keyboard me-2 text-primary"></i>Nhập mã thiết bị thủ công
+            </div>
+            <div class="card-body">
+                <form th:action="@{/scan/lookup}" method="get" class="d-grid gap-2">
+                    <div>
+                        <label for="manualCode" class="form-label small fw-semibold">Mã thiết bị hoặc mã QR</label>
+                        <input type="text" id="manualCode" name="code" class="form-control form-control-lg"
+                               placeholder="Ví dụ: TB-2026-00001" required autocomplete="off">
+                    </div>
+                    <button type="submit" class="btn btn-dark scan-action-btn">
+                        <i class="bi bi-search me-2"></i>Tra cứu thiết bị
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="scripts">
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const startBtn = document.getElementById('startScanBtn');
+    const stopBtn = document.getElementById('stopScanBtn');
+    const statusBox = document.getElementById('scannerStatus');
+    const fileInput = document.getElementById('qrImageFileInput');
+    const readerEl = document.getElementById('qr-reader');
+    const placeholderEl = document.getElementById('qrPlaceholder');
+    const camTools = document.getElementById('scanCameraTools');
+    const camSelect = document.getElementById('scanCameraSelect');
+    const zoomBtn = document.getElementById('toggleScanZoomBtn');
+
+    let html5QrCode = null;
+    let isScanning = false;
+    let handledResult = false;
+    let selectedCameraId = null;
+
+    function computeQrBox(viewfinderWidth, viewfinderHeight) {
+        const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
+        const size = Math.max(160, Math.min(240, Math.floor(minEdge * 0.68)));
+        return { width: size, height: size };
+    }
+
+    function setStatus(message, type) {
+        statusBox.className = 'alert small py-2 mb-3 text-center alert-' + (type || 'light border');
+        statusBox.innerHTML = message;
+    }
+
+    function loadCameras() {
+        if (!camSelect || typeof Html5Qrcode === 'undefined' || !Html5Qrcode.getCameras) return;
+        Html5Qrcode.getCameras().then(function (devices) {
+            if (!devices || devices.length <= 1) {
+                camSelect.classList.add('d-none');
+                return;
+            }
+            camSelect.innerHTML = '';
+            devices.forEach(function (d, idx) {
+                const opt = document.createElement('option');
+                opt.value = d.id;
+                opt.textContent = d.label || ('Camera ' + (idx + 1));
+                if (selectedCameraId && d.id === selectedCameraId) {
+                    opt.selected = true;
+                }
+                camSelect.appendChild(opt);
+            });
+            camSelect.classList.remove('d-none');
+        }).catch(function () {});
+    }
+
+    function navigateFromDecodedText(decodedText) {
+        if (handledResult || !decodedText) return;
+        handledResult = true;
+
+        const trimmed = decodedText.trim();
+        const scanMarker = '/scan/';
+        const idx = trimmed.indexOf(scanMarker);
+        let targetUrl;
+        if (idx >= 0) {
+            let token = trimmed.substring(idx + scanMarker.length);
+            token = token.split('?')[0].split('/')[0].trim();
+            targetUrl = '/scan/' + encodeURIComponent(token);
+        } else {
+            targetUrl = '/scan/lookup?code=' + encodeURIComponent(trimmed);
+        }
+
+        setStatus('<i class="bi bi-check-circle-fill me-1"></i>Đã quét thành công! Đang chuyển hướng...', 'success');
+        if (html5QrCode && isScanning) {
+            html5QrCode.stop().finally(function () {
+                window.location.href = targetUrl;
+            });
+        } else {
+            window.location.href = targetUrl;
+        }
+    }
+
+    function startCamera(cameraId) {
+        if (typeof Html5Qrcode === 'undefined') {
+            setStatus('Không tải được thư viện camera. Vui lòng nhập mã thiết bị thủ công bên dưới.', 'warning');
+            return;
+        }
+        handledResult = false;
+        if (placeholderEl) placeholderEl.classList.add('d-none');
+        readerEl.classList.remove('d-none');
+        if (!html5QrCode) {
+            html5QrCode = new Html5Qrcode('qr-reader');
+        }
+        setStatus('Đang khởi động camera...', 'info');
+        startBtn.disabled = true;
+
+        const source = cameraId || { facingMode: 'environment' };
+        html5QrCode.start(
+            source,
+            { fps: 10, qrbox: computeQrBox },
+            navigateFromDecodedText,
+            function () { /* ignore frame decode misses */ }
+        ).then(function () {
+            isScanning = true;
+            readerEl.classList.add('is-active');
+            if (camTools) camTools.classList.remove('d-none');
+            startBtn.classList.add('d-none');
+            startBtn.disabled = false;
+            stopBtn.classList.remove('d-none');
+            setStatus('Camera đang bật — đưa mã QR vào khung hình.', 'primary');
+            loadCameras();
+        }).catch(function () {
+            startBtn.disabled = false;
+            readerEl.classList.add('d-none');
+            readerEl.classList.remove('is-active');
+            if (placeholderEl) placeholderEl.classList.remove('d-none');
+            setStatus('Không thể truy cập camera (cần HTTPS hoặc cấp quyền camera). Hãy nhập mã thủ công hoặc tải ảnh QR.', 'warning');
+        });
+    }
+
+    function stopCamera() {
+        if (!html5QrCode || !isScanning) return Promise.resolve();
+        return html5QrCode.stop().then(function () {
+            isScanning = false;
+            readerEl.classList.add('d-none');
+            readerEl.classList.remove('is-active', 'is-zoomed');
+            if (placeholderEl) placeholderEl.classList.remove('d-none');
+            if (camTools) camTools.classList.add('d-none');
+            if (zoomBtn) zoomBtn.innerHTML = '<i class="bi bi-zoom-in"></i>Phóng vừa khung';
+            stopBtn.classList.add('d-none');
+            startBtn.classList.remove('d-none');
+            setStatus('Đã tắt camera.', 'light border');
+        }).catch(function () {
+            isScanning = false;
+        });
+    }
+
+    startBtn.addEventListener('click', function () { startCamera(selectedCameraId); });
+    stopBtn.addEventListener('click', stopCamera);
+
+    if (zoomBtn) {
+        zoomBtn.addEventListener('click', function () {
+            const zoomed = readerEl.classList.toggle('is-zoomed');
+            zoomBtn.innerHTML = zoomed
+                ? '<i class="bi bi-zoom-out"></i>Khung mặc định'
+                : '<i class="bi bi-zoom-in"></i>Phóng vừa khung';
+        });
+    }
+
+    if (camSelect) {
+        camSelect.addEventListener('change', function () {
+            selectedCameraId = camSelect.value || null;
+            if (isScanning) {
+                stopCamera().then(function () { startCamera(selectedCameraId); });
+            }
+        });
+    }
+
+    fileInput.addEventListener('change', function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file || typeof Html5Qrcode === 'undefined') return;
+        if (placeholderEl) placeholderEl.classList.add('d-none');
+        readerEl.classList.remove('d-none');
+        if (!html5QrCode) {
+            html5QrCode = new Html5Qrcode('qr-reader');
+        }
+        setStatus('Đang đọc mã QR từ ảnh...', 'info');
+        const scanFile = function () {
+            html5QrCode.scanFile(file, true)
+                .then(navigateFromDecodedText)
+                .catch(function () {
+                    setStatus('Không nhận diện được mã QR trong ảnh. Vui lòng thử ảnh rõ nét hơn hoặc nhập mã tay.', 'danger');
+                });
+        };
+        if (isScanning) {
+            stopCamera().then(function () {
+                if (placeholderEl) placeholderEl.classList.add('d-none');
+                readerEl.classList.remove('d-none');
+                scanFile();
+            });
+        } else {
+            scanFile();
+        }
+    });
+});
+</script>
+</th:block>
+</body>
+</html>

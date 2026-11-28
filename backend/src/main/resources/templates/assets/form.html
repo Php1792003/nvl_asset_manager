@@ -1,0 +1,178 @@
+<!-- backend/src/main/resources/templates/assets/form.html -->
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${isEdit ? 'Chỉnh sửa thiết bị' : 'Thêm thiết bị mới'}">Thiết bị</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h4 fw-bold mb-1"
+                th:text="${isEdit ? 'Chỉnh sửa thiết bị ' + form.assetCode : 'Thêm thiết bị mới'}">Thiết bị</h1>
+            <p class="text-muted small mb-0"
+               th:text="${isEdit ? 'Cập nhật thông tin hồ sơ thiết bị' : 'Mã thiết bị (TB-năm-số) và mã QR sẽ được tự động sinh sau khi lưu'}"></p>
+        </div>
+        <a th:href="${isEdit} ? @{/assets/{id}(id=${form.id})} : @{/assets}"
+           class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Quay lại
+        </a>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <form th:action="${isEdit} ? @{/assets/{id}/edit(id=${form.id})} : @{/assets/new}"
+                  th:object="${form}" method="post" enctype="multipart/form-data" novalidate
+                  th:attr="data-confirm=${isEdit ? 'Xác nhận lưu các thay đổi thông tin thiết bị này?' : 'Xác nhận tạo mới thiết bị và tự động sinh mã QR?'},data-confirm-title=${isEdit ? 'Lưu thay đổi thiết bị' : 'Tạo thiết bị mới'},data-confirm-ok=${isEdit ? 'Lưu thay đổi' : 'Tạo thiết bị'}"
+                  data-confirm-variant="primary">
+
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label for="name" class="form-label fw-semibold small">
+                            Tên thiết bị <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" id="name" th:field="*{name}"
+                               class="form-control" th:classappend="${#fields.hasErrors('name')} ? ' is-invalid'"
+                               placeholder="Ví dụ: Máy chiếu Epson EB-X51 - Phòng A101">
+                        <div class="invalid-feedback" th:errors="*{name}"></div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="categoryId" class="form-label fw-semibold small">
+                            Loại thiết bị <span class="text-danger">*</span>
+                        </label>
+                        <select id="categoryId" th:field="*{categoryId}"
+                                class="form-select" th:classappend="${#fields.hasErrors('categoryId')} ? ' is-invalid'">
+                            <option value="">-- Chọn loại thiết bị --</option>
+                            <option th:each="c : ${categories}" th:value="${c.id}"
+                                    th:text="${c.name} + (${c.loanable} ? '' : ' (Không cho mượn)')"></option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{categoryId}"></div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="locationId" class="form-label fw-semibold small">Vị trí / Phòng</label>
+                        <select id="locationId" th:field="*{locationId}" class="form-select">
+                            <option value="">-- Chưa gán vị trí --</option>
+                            <option th:each="l : ${locations}" th:value="${l.id}" th:text="${l.displayName}"></option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="brand" class="form-label fw-semibold small">Hãng sản xuất</label>
+                        <input type="text" id="brand" th:field="*{brand}"
+                               class="form-control" th:classappend="${#fields.hasErrors('brand')} ? ' is-invalid'"
+                               placeholder="Epson, Dell, HP, Sony...">
+                        <div class="invalid-feedback" th:errors="*{brand}"></div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="model" class="form-label fw-semibold small">Model</label>
+                        <input type="text" id="model" th:field="*{model}"
+                               class="form-control" th:classappend="${#fields.hasErrors('model')} ? ' is-invalid'"
+                               placeholder="Latitude 3420, EB-X51...">
+                        <div class="invalid-feedback" th:errors="*{model}"></div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="serialNumber" class="form-label fw-semibold small">Số serial</label>
+                        <input type="text" id="serialNumber" th:field="*{serialNumber}"
+                               class="form-control" th:classappend="${#fields.hasErrors('serialNumber')} ? ' is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{serialNumber}"></div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="purchaseDate" class="form-label fw-semibold small">Ngày mua</label>
+                        <input type="date" id="purchaseDate" th:field="*{purchaseDate}"
+                               class="form-control" th:classappend="${#fields.hasErrors('purchaseDate')} ? ' is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{purchaseDate}"></div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="warrantyUntil" class="form-label fw-semibold small">Hạn bảo hành</label>
+                        <input type="date" id="warrantyUntil" th:field="*{warrantyUntil}"
+                               class="form-control" th:classappend="${#fields.hasErrors('warrantyUntil')} ? ' is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{warrantyUntil}"></div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="purchasePrice" class="form-label fw-semibold small">Nguyên giá (VNĐ)</label>
+                        <input type="number" id="purchasePrice" th:field="*{purchasePrice}" min="0" step="1000"
+                               class="form-control" th:classappend="${#fields.hasErrors('purchasePrice')} ? ' is-invalid'"
+                               placeholder="10000000">
+                        <div class="invalid-feedback" th:errors="*{purchasePrice}"></div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="fundingSource" class="form-label fw-semibold small">Nguồn kinh phí</label>
+                        <input type="text" id="fundingSource" th:field="*{fundingSource}"
+                               class="form-control" th:classappend="${#fields.hasErrors('fundingSource')} ? ' is-invalid'"
+                               placeholder="Ngân sách nhà nước, Xã hội hóa...">
+                        <div class="invalid-feedback" th:errors="*{fundingSource}"></div>
+                    </div>
+
+                    <div class="col-md-2">
+                        <label for="conditionLevel" class="form-label fw-semibold small">
+                            Tình trạng <span class="text-danger">*</span>
+                        </label>
+                        <select id="conditionLevel" th:field="*{conditionLevel}"
+                                class="form-select" th:classappend="${#fields.hasErrors('conditionLevel')} ? ' is-invalid'">
+                            <option th:each="cd : ${conditions}" th:value="${cd}" th:text="${cd.label}"></option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{conditionLevel}"></div>
+                    </div>
+
+                    <div class="col-md-2">
+                        <label for="status" class="form-label fw-semibold small">Trạng thái</label>
+                        <select id="status" th:field="*{status}" class="form-select"
+                                th:disabled="${isEdit and hasOpenLoan}">
+                            <option th:each="st : ${statuses}"
+                                    th:if="${st.name() != 'ON_LOAN' or (isEdit and form.status != null and form.status.name() == 'ON_LOAN')}"
+                                    th:value="${st}" th:text="${st.label}"></option>
+                        </select>
+                        <input type="hidden" th:if="${isEdit and hasOpenLoan}" name="status" value="ON_LOAN">
+                        <div class="form-text text-warning" th:if="${isEdit and hasOpenLoan}">Đang có phiếu mượn</div>
+                    </div>
+
+                    <!-- Image Upload -->
+                    <div class="col-md-6">
+                        <label for="imageFile" class="form-label fw-semibold small">Ảnh thiết bị (JPG/PNG/WEBP, tối đa 5MB)</label>
+                        <input type="file" id="imageFile" name="imageFile" accept=".jpg,.jpeg,.png,.webp,image/*"
+                               class="form-control">
+                        <div class="mt-2 d-flex align-items-center gap-3" th:if="${isEdit and form.existingImageUrl != null}">
+                            <img th:src="${form.existingImageUrl}" alt="Ảnh hiện tại"
+                                 class="rounded border" style="height: 64px; width: 64px; object-fit: cover;">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="removeImage" th:field="*{removeImage}">
+                                <label class="form-check-label small text-danger" for="removeImage">Xóa ảnh hiện tại</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="note" class="form-label fw-semibold small">Ghi chú</label>
+                        <textarea id="note" th:field="*{note}" rows="3"
+                                  class="form-control" th:classappend="${#fields.hasErrors('note')} ? ' is-invalid'"
+                                  placeholder="Thông số phụ, phụ kiện đi kèm, lưu ý bảo quản..."></textarea>
+                        <div class="invalid-feedback" th:errors="*{note}"></div>
+                    </div>
+                </div>
+
+                <hr class="my-4">
+                <div class="d-flex justify-content-end gap-2">
+                    <a th:href="${isEdit} ? @{/assets/{id}(id=${form.id})} : @{/assets}"
+                       class="btn btn-outline-secondary">Hủy</a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg me-1"></i>
+                        <span th:text="${isEdit ? 'Lưu thay đổi' : 'Tạo thiết bị'}">Lưu</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

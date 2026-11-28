@@ -1,0 +1,152 @@
+<!-- backend/src/main/resources/templates/extensions/list.html -->
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Yêu cầu gia hạn mượn</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h1 class="h4 fw-bold mb-1">Yêu cầu gia hạn mượn thiết bị</h1>
+            <p class="text-muted small mb-0">Duyệt hoặc từ chối yêu cầu gia hạn từ giáo viên (tối đa 2 lần, mỗi lần ≤ 7 ngày, không gia hạn khi đã quá hạn)</p>
+        </div>
+        <div class="btn-group btn-group-sm" role="group">
+            <a th:href="@{/extensions}" class="btn"
+               th:classappend="${selectedStatus == null} ? 'btn-primary' : 'btn-outline-secondary'">Tất cả</a>
+            <a th:each="st : ${statuses}" th:href="@{/extensions(status=${st})}" class="btn"
+               th:classappend="${st == selectedStatus} ? 'btn-primary' : 'btn-outline-secondary'"
+               th:text="${st.label}">Trạng thái</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 small">
+                <thead>
+                <tr>
+                    <th>Thiết bị</th>
+                    <th>Người yêu cầu</th>
+                    <th>Hạn hiện tại &rarr; Đề nghị</th>
+                    <th>Lý do</th>
+                    <th>Trạng thái</th>
+                    <th>Người duyệt</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${requestsPage.empty}">
+                    <td colspan="7" class="text-center text-muted py-4">Không có yêu cầu gia hạn nào.</td>
+                </tr>
+                <tr th:each="req : ${requestsPage.content}">
+                    <td>
+                        <a th:href="@{/assets/{id}(id=${req.loan.asset.id})}"
+                           class="fw-semibold text-decoration-none"
+                           th:text="${req.loan.asset.assetCode}">TB-2026-00001</a>
+                        <div class="text-muted text-truncate" style="max-width: 190px;"
+                             th:text="${req.loan.asset.name}">Tên thiết bị</div>
+                    </td>
+                    <td>
+                        <div class="fw-semibold" th:text="${req.requestedBy.fullName}">Giáo viên</div>
+                        <div class="text-muted" style="font-size: 0.75rem;"
+                             th:text="${#temporals.format(req.createdAt, 'dd/MM/yyyy HH:mm')}"></div>
+                    </td>
+                    <td class="text-nowrap">
+                        <span th:text="${#temporals.format(req.currentDueDate, 'dd/MM/yyyy')}"></span>
+                        &rarr;
+                        <strong th:text="${#temporals.format(req.requestedDueDate, 'dd/MM/yyyy')}"></strong>
+                        <span class="badge text-bg-light border text-dark ms-1"
+                              th:text="'+' + ${req.requestedDays} + ' ngày'"></span>
+                        <div class="text-danger" style="font-size: 0.75rem;"
+                             th:if="${req.status.name() == 'PENDING' and req.loan.overdueDaysAt(today) > 0}">
+                            Phiếu đã quá hạn!
+                        </div>
+                    </td>
+                    <td style="max-width: 240px;">
+                        <div th:text="${req.reason ?: '-'}"></div>
+                        <div class="text-muted fst-italic" th:if="${req.reviewNote != null}"
+                             th:text="'Phản hồi: ' + ${req.reviewNote}"></div>
+                    </td>
+                    <td>
+                        <span class="badge" th:classappend="'text-bg-' + ${req.status.badgeClass}"
+                              th:text="${req.status.label}">Trạng thái</span>
+                    </td>
+                    <td>
+                        <div th:if="${req.reviewedBy != null}" th:text="${req.reviewedBy.fullName}">-</div>
+                        <div class="text-muted" style="font-size: 0.75rem;"
+                             th:if="${req.reviewedAt != null}"
+                             th:text="${#temporals.format(req.reviewedAt, 'dd/MM/yyyy HH:mm')}"></div>
+                        <span th:if="${req.reviewedBy == null}" class="text-muted">-</span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <div class="d-inline-flex align-items-center gap-1" th:if="${req.status.name() == 'PENDING'}">
+                            <form th:action="@{/extensions/{id}/approve(id=${req.id})}" method="post" class="d-inline m-0"
+                                  data-confirm="Phê duyệt yêu cầu gia hạn mượn thiết bị này và cập nhật hạn trả mới?"
+                                  data-confirm-title="Phê duyệt gia hạn"
+                                  data-confirm-ok="Duyệt gia hạn"
+                                  data-confirm-variant="success">
+                                <button type="submit" class="btn btn-sm btn-success"
+                                        th:disabled="${req.loan.overdueDaysAt(today) > 0}">
+                                    <i class="bi bi-check-lg"></i>Duyệt
+                                </button>
+                            </form>
+                            <button type="button" class="btn btn-sm btn-outline-danger open-reject-modal"
+                                    th:attr="data-request-id=${req.id},data-asset-code=${req.loan.asset.assetCode}"
+                                    data-bs-toggle="modal" data-bs-target="#rejectExtensionModal">
+                                <i class="bi bi-x-lg"></i>Từ chối
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer bg-white" th:if="${requestsPage.totalPages > 1}">
+            <div th:replace="~{fragments/pagination :: pagination(${requestsPage}, '/extensions')}"></div>
+        </div>
+    </div>
+
+    <!-- Reject Modal -->
+    <div class="modal fade" id="rejectExtensionModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form id="rejectExtensionForm" th:action="@{/extensions/0/reject}" method="post">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold">Từ chối yêu cầu gia hạn</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="small text-muted mb-2">Thiết bị: <strong id="rejectAssetCode"></strong></p>
+                        <label for="rejectNote" class="form-label small fw-semibold">Lý do từ chối</label>
+                        <textarea id="rejectNote" name="reviewNote" rows="3" class="form-control"
+                                  placeholder="Ví dụ: Thiết bị đã có lịch đăng ký sử dụng cho tiết thao giảng..."></textarea>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-danger">Xác nhận từ chối</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="scripts">
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('rejectExtensionForm');
+    const codeEl = document.getElementById('rejectAssetCode');
+    document.querySelectorAll('.open-reject-modal').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            form.setAttribute('action', '/extensions/' + btn.getAttribute('data-request-id') + '/reject');
+            codeEl.textContent = btn.getAttribute('data-asset-code') || '';
+        });
+    });
+});
+</script>
+</th:block>
+</body>
+</html>

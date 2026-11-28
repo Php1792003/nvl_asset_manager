@@ -1,0 +1,142 @@
+<!-- backend/src/main/resources/templates/loans/issue.html -->
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+    layout:decorate="~{layout/main}">
+
+<head>
+    <title>Cấp phát thiết bị</title>
+</head>
+
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <div>
+                <h1 class="h4 fw-bold mb-1">Cấp phát thiết bị</h1>
+                <p class="text-muted small mb-0">Chỉ hiển thị thiết bị ở trạng thái Sẵn sàng và thuộc danh mục cho mượn
+                </p>
+            </div>
+            <div class="d-flex gap-2">
+                <a th:href="@{/scan}" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-qr-code-scan me-1"></i>Quét QR nhanh
+                </a>
+                <a th:href="@{/loans}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i>Danh sách phiếu
+                </a>
+            </div>
+        </div>
+
+        <div class="card mx-auto" style="max-width: 760px;">
+            <div class="card-body">
+                <form th:action="@{/loans/issue}" th:object="${form}" method="post" novalidate
+                    data-confirm="Xác nhận lập phiếu cấp phát và bàn giao thiết bị cho người mượn đã chọn?"
+                    data-confirm-title="Xác nhận cấp phát thiết bị" data-confirm-ok="Cấp phát ngay"
+                    data-confirm-variant="primary">
+                    <div class="mb-3">
+                        <label for="assetId" class="form-label fw-semibold small">
+                            Chọn thiết bị cấp phát <span class="text-danger">*</span>
+                        </label>
+                        <select id="assetId" th:field="*{assetId}" class="form-select"
+                            th:classappend="${#fields.hasErrors('assetId')} ? ' is-invalid'" required>
+                            <option value="">-- Chọn thiết bị sẵn sàng --</option>
+                            <option th:each="a : ${issuableAssets}" th:value="${a.id}"
+                                th:attr="data-default-days=${a.category.defaultLoanDays},data-condition=${a.conditionLevel}"
+                                th:text="${a.assetCode} + ' - ' + ${a.name} + ' (' + ${a.category.name} + ')'"></option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{assetId}"></div>
+                    </div>
+
+                    <!-- Borrower Autocomplete -->
+                    <div class="mb-3 position-relative" data-borrower-autocomplete>
+                        <label for="issueBorrowerSearch" class="form-label fw-semibold small">
+                            Người nhận (Giáo viên / Nhân viên) <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" id="issueBorrowerSearch" data-borrower-search class="form-control"
+                            th:classappend="${#fields.hasErrors('borrowerId')} ? ' is-invalid'"
+                            placeholder="Gõ tên giáo viên, tên đăng nhập hoặc tổ chuyên môn..." autocomplete="off">
+                        <input type="hidden" th:field="*{borrowerId}" data-borrower-id>
+                        <div class="invalid-feedback" th:errors="*{borrowerId}"></div>
+                        <div data-borrower-results class="list-group position-absolute w-100 shadow d-none"
+                            style="z-index: 1050; max-height: 240px; overflow-y: auto;"></div>
+                        <div data-borrower-warning class="alert alert-danger small py-2 mt-2 mb-0 d-none"></div>
+                        <div class="form-text" th:if="${blockIfOverdue}">
+                            Chặn tự động nếu người nhận đang có thiết bị quá hạn chưa trả.
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="dueDate" class="form-label fw-semibold small">
+                                Ngày trả dự kiến <span class="text-danger">*</span>
+                            </label>
+                            <input type="date" id="dueDate" th:field="*{dueDate}"
+                                th:attr="min=${minDueDate},max=${maxDueDate}" class="form-control"
+                                th:classappend="${#fields.hasErrors('dueDate')} ? ' is-invalid'" required>
+                            <div class="form-text">Không được ở quá khứ, tối đa 90 ngày.</div>
+                            <div class="invalid-feedback" th:errors="*{dueDate}"></div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="conditionOnIssue" class="form-label fw-semibold small">
+                                Tình trạng lúc giao <span class="text-danger">*</span>
+                            </label>
+                            <select id="conditionOnIssue" th:field="*{conditionOnIssue}" class="form-select"
+                                th:classappend="${#fields.hasErrors('conditionOnIssue')} ? ' is-invalid'">
+                                <option th:each="cd : ${conditions}" th:value="${cd}" th:text="${cd.label}"></option>
+                            </select>
+                            <div class="invalid-feedback" th:errors="*{conditionOnIssue}"></div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="purpose" class="form-label fw-semibold small">Mục đích sử dụng</label>
+                        <textarea id="purpose" th:field="*{purpose}" rows="2" class="form-control"
+                            th:classappend="${#fields.hasErrors('purpose')} ? ' is-invalid'"
+                            placeholder="Ví dụ: Phục vụ giảng dạy lớp 10A2, sinh hoạt ngoại khóa..."></textarea>
+                        <div class="invalid-feedback" th:errors="*{purpose}"></div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a th:href="@{/loans}" class="btn btn-outline-secondary">Hủy</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check2-circle me-1"></i>Xác nhận cấp phát
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <th:block layout:fragment="scripts">
+        <script th:src="@{/js/borrower-autocomplete.js}"></script>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const assetSelect = document.getElementById('assetId');
+                const dueDateInput = document.getElementById('dueDate');
+                const condSelect = document.getElementById('conditionOnIssue');
+                if (!assetSelect || !dueDateInput) return;
+
+                assetSelect.addEventListener('change', function () {
+                    const opt = assetSelect.options[assetSelect.selectedIndex];
+                    if (!opt || !opt.value) return;
+
+                    const days = parseInt(opt.getAttribute('data-default-days') || '7', 10);
+                    const cond = opt.getAttribute('data-condition');
+                    if (!isNaN(days) && days > 0) {
+                        const minStr = dueDateInput.getAttribute('min');
+                        const baseDate = minStr ? new Date(minStr + 'T00:00:00') : new Date();
+                        baseDate.setDate(baseDate.getDate() + Math.min(days, 90));
+                        const yyyy = baseDate.getFullYear();
+                        const mm = String(baseDate.getMonth() + 1).padStart(2, '0');
+                        const dd = String(baseDate.getDate()).padStart(2, '0');
+                        dueDateInput.value = yyyy + '-' + mm + '-' + dd;
+                    }
+                    if (cond && condSelect) {
+                        condSelect.value = cond;
+                    }
+                });
+            });
+        </script>
+    </th:block>
+</body>
+
+</html>

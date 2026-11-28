@@ -1,0 +1,205 @@
+# backend/src/main/resources/application.yml
+# All secrets are read from environment variables. Defaults are for local development only.
+
+server:
+  port: ${SERVER_PORT:8080}
+  forward-headers-strategy: framework
+  servlet:
+    encoding:
+      charset: UTF-8
+      force: true
+    session:
+      timeout: ${SESSION_TIMEOUT:60m}
+      cookie:
+        name: SAM_SESSION
+        http-only: true
+        same-site: lax
+        secure: ${COOKIE_SECURE:false}
+  error:
+    whitelabel:
+      enabled: false
+    include-stacktrace: never
+    include-message: never
+
+spring:
+  application:
+    name: school-asset-manager
+
+  datasource:
+    url: ${DB_URL:jdbc:sqlserver://localhost:1433;databaseName=school_asset;encrypt=true;trustServerCertificate=true;sendTimeAsDatetime=false}
+    username: ${DB_USERNAME:sa}
+    password: ${DB_PASSWORD:YourStrong@Passw0rd}
+    driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+      minimum-idle: 2
+      connection-timeout: 30000
+      pool-name: SamHikariPool
+
+  # Schema and seed data are managed by schema.sql / data.sql (idempotent scripts).
+  # Set DB_INIT_MODE=never in production once the database is provisioned.
+  sql:
+    init:
+      mode: ${DB_INIT_MODE:always}
+      encoding: UTF-8
+      schema-locations: classpath:schema.sql
+      data-locations: classpath:data.sql
+      continue-on-error: false
+
+  jpa:
+    open-in-view: false
+    show-sql: false
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: Asia/Ho_Chi_Minh
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
+        default_batch_fetch_size: 50
+
+  thymeleaf:
+    cache: ${THYMELEAF_CACHE:false}
+    encoding: UTF-8
+    mode: HTML
+
+  messages:
+    basename: messages
+    encoding: UTF-8
+    fallback-to-system-locale: false
+
+  web:
+    locale: vi_VN
+    locale-resolver: fixed
+
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 5MB
+      max-request-size: 25MB
+
+  jackson:
+    time-zone: Asia/Ho_Chi_Minh
+    date-format: dd/MM/yyyy HH:mm
+    serialization:
+      write-dates-as-timestamps: false
+
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    default-encoding: UTF-8
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
+  task:
+    execution:
+      thread-name-prefix: sam-async-
+      pool:
+        core-size: 2
+        max-size: 8
+        queue-capacity: 500
+    scheduling:
+      thread-name-prefix: sam-sched-
+      pool:
+        size: 2
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+  health:
+    mail:
+      enabled: false
+
+# ---------------------------------------------------------------------------
+# Application specific configuration
+# ---------------------------------------------------------------------------
+app:
+  base-url: ${APP_BASE_URL:http://localhost:8080}
+  school-name: ${SCHOOL_NAME:Trường THCS Nguyễn Văn Linh}
+  timezone: Asia/Ho_Chi_Minh
+  date-format: dd/MM/yyyy
+  datetime-format: dd/MM/yyyy HH:mm
+
+  upload:
+    dir: ${UPLOAD_DIR:./uploads}
+    max-size-bytes: 5242880
+    allowed-content-types: image/jpeg,image/png,image/webp
+    allowed-extensions: jpg,jpeg,png,webp
+
+  asset:
+    code-prefix: TB
+    page-size: 20
+
+  qr:
+    default-size: 300
+    max-size: 1000
+    label:
+      columns: 3
+      rows: 8
+      margin-mm: 8
+      gap-mm: 2
+
+  loan:
+    max-loan-days: 90
+    block-if-overdue: ${LOAN_BLOCK_IF_OVERDUE:true}
+    max-extensions: 2
+    max-extension-days: 7
+
+  reminder:
+    enabled: ${REMINDER_ENABLED:true}
+    cron: ${REMINDER_CRON:0 0 7 * * *}
+    due-soon-days-before: 1
+    repeat-every-days: ${REMINDER_REPEAT_DAYS:3}
+    admin-escalation-days: ${REMINDER_ADMIN_ESCALATION_DAYS:7}
+
+  health:
+    cron: ${HEALTH_CRON:0 30 1 * * *}
+    compute-on-startup: ${HEALTH_COMPUTE_ON_STARTUP:true}
+
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM:no-reply@school.edu.vn}
+    from-name: ${MAIL_FROM_NAME:Hệ thống quản lý thiết bị}
+
+  security:
+    login:
+      max-attempts: ${LOGIN_MAX_ATTEMPTS:5}
+      lock-minutes: ${LOGIN_LOCK_MINUTES:15}
+
+ai:
+  service:
+    url: ${AI_SERVICE_URL:http://localhost:8000}
+    enabled: ${AI_SERVICE_ENABLED:true}
+    timeout-ms: 3000
+    retry: 1
+    image-classification-enabled: ${AI_IMAGE_ENABLED:false}
+
+logging:
+  level:
+    root: INFO
+    com.school.asset: ${APP_LOG_LEVEL:INFO}
+    org.hibernate.SQL: WARN
+  file:
+    name: ${LOG_FILE:./logs/school-asset-manager.log}
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 14

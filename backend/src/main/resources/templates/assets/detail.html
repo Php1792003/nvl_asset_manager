@@ -1,0 +1,501 @@
+<!-- backend/src/main/resources/templates/assets/detail.html -->
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${asset.assetCode + ' - ' + asset.name}">Chi tiết thiết bị</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <!-- Top Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                <span class="badge text-bg-dark fs-6" th:text="${asset.assetCode}">TB-2026-00001</span>
+                <span class="badge" th:classappend="'text-bg-' + ${asset.status.badgeClass}"
+                      th:text="${asset.status.label}">Trạng thái</span>
+                <span class="badge" th:classappend="'text-bg-' + ${asset.conditionLevel.badgeClass}"
+                      th:text="'Tình trạng: ' + ${asset.conditionLevel.label}">Tình trạng</span>
+                <span th:if="${asset.healthLevel != null}" class="badge"
+                      th:classappend="'text-bg-' + ${asset.healthLevel.badgeClass}"
+                      th:text="'Sức khỏe: ' + ${asset.healthScore} + '/100 (' + ${asset.healthLevel.label} + ')'"></span>
+            </div>
+            <h1 class="h4 fw-bold mb-0" th:text="${asset.name}">Tên thiết bị</h1>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a th:href="@{/scan/{token}(token=${asset.qrToken})}" class="btn btn-primary btn-sm">
+                <i class="bi bi-qr-code-scan me-1"></i>Màn hình thao tác QR
+            </a>
+            <a th:href="@{/damage-reports/new(assetId=${asset.id})}" class="btn btn-outline-danger btn-sm">
+                <i class="bi bi-flag me-1"></i>Báo hỏng
+            </a>
+            <a sec:authorize="hasAnyRole('MANAGER','ADMIN')"
+               th:href="@{/assets/{id}/edit(id=${asset.id})}" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-pencil me-1"></i>Chỉnh sửa
+            </a>
+            <form sec:authorize="hasAnyRole('MANAGER','ADMIN')"
+                  th:if="${asset.status.name() != 'ON_LOAN'}"
+                  th:action="@{/assets/{id}/delete(id=${asset.id})}" method="post" class="m-0"
+                  data-confirm="Bạn có chắc chắn muốn xóa thiết bị này khỏi hệ thống?"
+                  data-confirm-title="Xác nhận xóa thiết bị"
+                  data-confirm-ok="Xóa thiết bị"
+                  data-confirm-variant="danger">
+                <button type="submit" class="btn btn-outline-danger btn-sm">
+                    <i class="bi bi-trash me-1"></i>Xóa
+                </button>
+            </form>
+            <a sec:authorize="hasAnyRole('MANAGER','ADMIN')"
+               th:href="@{/assets}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i>Danh sách
+            </a>
+        </div>
+    </div>
+
+    <!-- Active Loan Banner -->
+    <div th:if="${activeLoan != null}" class="alert d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4"
+         th:classappend="${activeLoan.overdueDaysAt(today) > 0} ? 'alert-danger' : 'alert-primary'">
+        <div>
+            <i class="bi bi-person-check-fill me-2"></i>
+            Đang được mượn bởi <strong th:text="${activeLoan.borrower.fullName}">Giáo viên</strong>
+            <span th:if="${activeLoan.borrower.department != null}"
+                  th:text="' (' + ${activeLoan.borrower.department.name} + ')'"></span>
+            &middot; Hạn trả: <strong th:text="${#temporals.format(activeLoan.dueDate, 'dd/MM/yyyy')}">01/01/2026</strong>
+            <span th:if="${activeLoan.overdueDaysAt(today) > 0}" class="badge text-bg-danger ms-1"
+                  th:text="'Quá hạn ' + ${activeLoan.overdueDaysAt(today)} + ' ngày'"></span>
+        </div>
+        <a sec:authorize="hasAnyRole('MANAGER','ADMIN')"
+           th:href="@{/scan/{token}(token=${asset.qrToken})}" class="btn btn-sm btn-light">
+            Nhận trả / Gia hạn
+        </a>
+    </div>
+
+    <!-- Main Info + QR + Health -->
+    <div class="row g-4 mb-4">
+        <!-- Left: Specifications & Image -->
+        <div class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-header">
+                    <i class="bi bi-info-circle me-2 text-primary"></i>Thông tin chi tiết
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-sm-4 text-center">
+                            <img th:if="${asset.imageUrl != null}" th:src="${asset.imageUrl}"
+                                 alt="Ảnh thiết bị" class="img-fluid rounded-3 border w-100"
+                                 style="max-height: 220px; object-fit: cover;">
+                            <div th:if="${asset.imageUrl == null}"
+                                 class="bg-light rounded-3 border d-flex flex-column align-items-center justify-content-center text-muted"
+                                 style="height: 180px;">
+                                <i class="bi bi-image fs-1 opacity-50"></i>
+                                <span class="small mt-1">Chưa có ảnh</span>
+                            </div>
+                        </div>
+                        <div class="col-sm-8">
+                            <dl class="row small mb-0">
+                                <dt class="col-5 text-muted">Loại thiết bị</dt>
+                                <dd class="col-7 fw-semibold">
+                                    <span th:text="${asset.category.name}">Loại</span>
+                                    <span th:if="${!asset.category.loanable}" class="badge text-bg-secondary ms-1">Không cho mượn</span>
+                                </dd>
+
+                                <dt class="col-5 text-muted">Vị trí</dt>
+                                <dd class="col-7" th:text="${asset.location != null ? asset.location.displayName : 'Chưa gán'}">-</dd>
+
+                                <dt class="col-5 text-muted">Hãng / Model</dt>
+                                <dd class="col-7"
+                                    th:text="${(asset.brand ?: '-') + (asset.model != null ? ' / ' + asset.model : '')}">-</dd>
+
+                                <dt class="col-5 text-muted">Số serial</dt>
+                                <dd class="col-7"><code th:text="${asset.serialNumber ?: '-'}">-</code></dd>
+
+                                <dt class="col-5 text-muted">Ngày mua</dt>
+                                <dd class="col-7"
+                                    th:text="${asset.purchaseDate != null ? #temporals.format(asset.purchaseDate, 'dd/MM/yyyy') : '-'}">-</dd>
+
+                                <dt class="col-5 text-muted">Nguyên giá</dt>
+                                <dd class="col-7"
+                                    th:text="${asset.purchasePrice != null ? #numbers.formatDecimal(asset.purchasePrice, 1, 'COMMA', 0, 'POINT') + ' đ' : '-'}">-</dd>
+
+                                <dt class="col-5 text-muted">Nguồn kinh phí</dt>
+                                <dd class="col-7" th:text="${asset.fundingSource ?: '-'}">-</dd>
+
+                                <dt class="col-5 text-muted">Bảo hành đến</dt>
+                                <dd class="col-7">
+                                    <span th:if="${asset.warrantyUntil != null}"
+                                          th:text="${#temporals.format(asset.warrantyUntil, 'dd/MM/yyyy')}"></span>
+                                    <span th:if="${asset.warrantyUntil != null and asset.isUnderWarranty(today)}"
+                                          class="badge text-bg-success ms-1">Còn bảo hành</span>
+                                    <span th:if="${asset.warrantyUntil != null and !asset.isUnderWarranty(today)}"
+                                          class="badge text-bg-secondary ms-1">Hết bảo hành</span>
+                                    <span th:if="${asset.warrantyUntil == null}">-</span>
+                                </dd>
+
+                                <dt class="col-5 text-muted">Tuổi thọ dự kiến</dt>
+                                <dd class="col-7" th:text="${asset.category.defaultLifespanYears} + ' năm'">5 năm</dd>
+
+                                <dt class="col-5 text-muted">Ghi chú</dt>
+                                <dd class="col-7 mb-0" th:text="${asset.note ?: '-'}">-</dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: QR Card (MANAGER/ADMIN) & Health / AI Card -->
+        <div class="col-lg-5 d-flex flex-column gap-4">
+            <!-- QR Card -->
+            <div class="card" sec:authorize="hasAnyRole('MANAGER','ADMIN')">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-qr-code me-2 text-primary"></i>Mã QR thiết bị</span>
+                    <form th:action="@{/assets/{id}/qr/regenerate(id=${asset.id})}" method="post" class="m-0"
+                          data-confirm="Sinh lại mã QR sẽ làm VÔ HIỆU mã QR đang dán trên thiết bị. Bạn chắc chắn muốn tiếp tục?"
+                          data-confirm-title="Xác nhận sinh lại mã QR"
+                          data-confirm-ok="Sinh mã QR mới"
+                          data-confirm-variant="warning">
+                        <button type="submit" class="btn btn-sm btn-outline-warning">
+                            <i class="bi bi-arrow-repeat me-1"></i>Sinh lại QR
+                        </button>
+                    </form>
+                </div>
+                <div class="card-body d-flex flex-wrap align-items-center gap-3">
+                    <img th:src="@{/assets/{id}/qr.png(id=${asset.id},size=180)}"
+                         alt="Mã QR thiết bị" class="border rounded-3 bg-white p-1" style="width: 140px;">
+                    <div class="flex-grow-1 min-w-0">
+                        <div class="small text-muted mb-1">Liên kết quét QR:</div>
+                        <code class="d-block small text-break bg-light p-2 rounded mb-3" th:text="${scanUrl}">/scan/...</code>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a th:href="@{/assets/{id}/qr.png(id=${asset.id},size=400,download=true)}"
+                               class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-download me-1"></i>Tải PNG
+                            </a>
+                            <form th:action="@{/assets/qr/print}" method="post" target="_blank" class="d-inline">
+                                <input type="hidden" name="assetIds" th:value="${asset.id}">
+                                <input type="hidden" name="columns" value="3">
+                                <input type="hidden" name="rows" value="8">
+                                <button type="submit" class="btn btn-sm btn-outline-dark">
+                                    <i class="bi bi-printer me-1"></i>In tem PDF
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Health Score & AI Prediction Card -->
+            <div class="card flex-grow-1">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-heart-pulse me-2 text-danger"></i>Đánh giá sức khỏe &amp; AI</span>
+                    <span th:if="${asset.predictionSource != null}" class="badge text-bg-light border text-dark"
+                          th:text="${asset.predictionSource.label}">Công thức quy tắc</span>
+                </div>
+                <div class="card-body">
+                    <div th:if="${asset.healthScore != null}" class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="small fw-semibold">Điểm sức khỏe hiện tại</span>
+                            <span class="fw-bold">
+                                <span th:text="${asset.healthScore}">0</span>/100
+                                <span th:if="${asset.healthLevel != null}" class="badge ms-1"
+                                      th:classappend="'text-bg-' + ${asset.healthLevel.badgeClass}"
+                                      th:text="${asset.healthLevel.label}">Tốt</span>
+                            </span>
+                        </div>
+                        <div class="progress" style="height: 10px;">
+                            <div class="progress-bar" role="progressbar"
+                                 th:classappend="${asset.healthLevel != null} ? 'bg-' + ${asset.healthLevel.badgeClass} : 'bg-secondary'"
+                                 th:style="'width:' + ${asset.healthScore} + '%'"></div>
+                        </div>
+                        <div class="small text-muted mt-1" th:if="${asset.healthUpdatedAt != null}">
+                            Cập nhật: <span th:text="${#temporals.format(asset.healthUpdatedAt, 'dd/MM/yyyy HH:mm')}"></span>
+                        </div>
+                    </div>
+                    <div th:if="${asset.healthScore == null}" class="text-muted small mb-3">
+                        Chưa có điểm sức khỏe. Điểm sẽ được tự động tính sau khi trả thiết bị, sửa chữa hoặc chạy đánh giá định kỳ.
+                    </div>
+
+                    <!-- AI 30-day Failure Risk -->
+                    <div th:if="${asset.failureProbability != null}" class="border rounded-3 p-2 bg-light mb-3 small">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span>Xác suất hỏng 30 ngày tới:</span>
+                            <strong>
+                                <span th:text="${#numbers.formatDecimal(asset.failureProbability * 100, 1, 1)} + '%'">0%</span>
+                                <span th:if="${asset.riskLevel != null}" class="badge ms-1"
+                                      th:classappend="'text-bg-' + ${asset.riskLevel.badgeClass}"
+                                      th:text="${asset.riskLevel.label}">Thấp</span>
+                            </strong>
+                        </div>
+                        <ul class="mb-0 mt-2 ps-3" th:if="${!#lists.isEmpty(riskFactors)}">
+                            <li th:each="factor : ${riskFactors}" th:text="${factor}">Yếu tố ảnh hưởng</li>
+                        </ul>
+                    </div>
+
+                    <!-- Health History Chart -->
+                    <div>
+                        <div class="small fw-semibold text-muted mb-2">Biểu đồ điểm sức khỏe theo thời gian</div>
+                        <div style="height: 165px; position: relative;">
+                            <canvas id="assetHealthChart" th:attr="data-asset-id=${asset.id}"></canvas>
+                        </div>
+                        <div id="assetHealthEmpty" class="text-muted small text-center py-4 d-none">
+                            Chưa có lịch sử biến động điểm sức khỏe.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- History Tabs -->
+    <div class="card">
+        <div class="card-header bg-white pb-0 border-bottom-0">
+            <ul class="nav nav-tabs card-header-tabs" id="assetDetailTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="loans-tab" data-bs-toggle="tab" data-bs-target="#loansPane"
+                            type="button" role="tab">
+                        Lịch sử mượn trả <span class="badge text-bg-secondary ms-1" th:text="${#lists.size(loans)}">0</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="maintenance-tab" data-bs-toggle="tab" data-bs-target="#maintenancePane"
+                            type="button" role="tab">
+                        Bảo trì &amp; Sửa chữa <span class="badge text-bg-secondary ms-1" th:text="${#lists.size(maintenanceRecords)}">0</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="damage-tab" data-bs-toggle="tab" data-bs-target="#damagePane"
+                            type="button" role="tab">
+                        Báo hỏng <span class="badge text-bg-secondary ms-1" th:text="${#lists.size(damageReports)}">0</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation" sec:authorize="hasAnyRole('MANAGER','ADMIN')">
+                    <button class="nav-link" id="audit-tab" data-bs-toggle="tab" data-bs-target="#auditPane"
+                            type="button" role="tab">
+                        Nhật ký <span class="badge text-bg-secondary ms-1" th:text="${#lists.size(auditLogs)}">0</span>
+                    </button>
+                </li>
+            </ul>
+        </div>
+        <div class="tab-content">
+            <!-- Loans Tab -->
+            <div class="tab-pane fade show active" id="loansPane" role="tabpanel">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 small">
+                        <thead>
+                        <tr>
+                            <th>Người mượn</th>
+                            <th>Ngày cấp</th>
+                            <th>Hạn trả</th>
+                            <th>Ngày trả</th>
+                            <th>Trạng thái</th>
+                            <th>Tình trạng giao / trả</th>
+                            <th>Ghi chú</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(loans)}">
+                            <td colspan="7" class="text-center text-muted py-4">Chưa có lịch sử mượn trả.</td>
+                        </tr>
+                        <tr th:each="l : ${loans}">
+                            <td>
+                                <div class="fw-semibold" th:text="${l.borrower.fullName}">Giáo viên</div>
+                                <div class="text-muted" style="font-size: 0.75rem;"
+                                     th:text="${l.borrower.department != null ? l.borrower.department.name : ''}"></div>
+                            </td>
+                            <td th:text="${#temporals.format(l.issuedAt, 'dd/MM/yyyy HH:mm')}">-</td>
+                            <td th:text="${#temporals.format(l.dueDate, 'dd/MM/yyyy')}">-</td>
+                            <td>
+                                <span th:if="${l.returnedAt != null}"
+                                      th:text="${#temporals.format(l.returnedAt, 'dd/MM/yyyy HH:mm')}"></span>
+                                <span th:if="${l.returnedAt == null}" class="text-muted">Chưa trả</span>
+                                <span th:if="${l.lateReturn}" class="badge text-bg-danger ms-1"
+                                      th:text="'Trễ ' + ${l.lateDays} + ' ngày'"></span>
+                            </td>
+                            <td>
+                                <span class="badge" th:classappend="'text-bg-' + ${l.status.badgeClass}"
+                                      th:text="${l.status.label}">Trạng thái</span>
+                            </td>
+                            <td>
+                                <span class="badge" th:classappend="'text-bg-' + ${l.conditionOnIssue.badgeClass}"
+                                      th:text="${l.conditionOnIssue.label}"></span>
+                                <span th:if="${l.conditionOnReturn != null}">
+                                    &rarr;
+                                    <span class="badge" th:classappend="'text-bg-' + ${l.conditionOnReturn.badgeClass}"
+                                          th:text="${l.conditionOnReturn.label}"></span>
+                                </span>
+                            </td>
+                            <td th:text="${l.returnNote ?: l.purpose ?: '-'}">-</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Maintenance Tab -->
+            <div class="tab-pane fade" id="maintenancePane" role="tabpanel">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 small">
+                        <thead>
+                        <tr>
+                            <th>Ngày thực hiện</th>
+                            <th>Loại</th>
+                            <th>Trạng thái</th>
+                            <th>Nội dung</th>
+                            <th>Đơn vị thực hiện</th>
+                            <th class="text-end">Chi phí</th>
+                            <th>Kết quả</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(maintenanceRecords)}">
+                            <td colspan="7" class="text-center text-muted py-4">Chưa có bản ghi bảo trì / sửa chữa.</td>
+                        </tr>
+                        <tr th:each="m : ${maintenanceRecords}">
+                            <td class="text-nowrap" th:text="${#temporals.format(m.performedAt, 'dd/MM/yyyy')}">-</td>
+                            <td>
+                                <span class="badge" th:classappend="'text-bg-' + ${m.type.badgeClass}"
+                                      th:text="${m.type.label}">Loại</span>
+                            </td>
+                            <td>
+                                <span class="badge" th:classappend="'text-bg-' + ${m.status.badgeClass}"
+                                      th:text="${m.status.label}">Trạng thái</span>
+                            </td>
+                            <td th:text="${m.description}">Mô tả</td>
+                            <td th:text="${m.performedBy ?: '-'}">-</td>
+                            <td class="text-end text-nowrap"
+                                th:text="${m.cost != null ? #numbers.formatDecimal(m.cost, 1, 'COMMA', 0, 'POINT') + ' đ' : '-'}">-</td>
+                            <td>
+                                <span th:if="${m.resultCondition != null}" class="badge"
+                                      th:classappend="'text-bg-' + ${m.resultCondition.badgeClass}"
+                                      th:text="${m.resultCondition.label}"></span>
+                                <span th:if="${m.resultCondition == null}" class="text-muted">-</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Damage Reports Tab -->
+            <div class="tab-pane fade" id="damagePane" role="tabpanel">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 small">
+                        <thead>
+                        <tr>
+                            <th>Ngày báo</th>
+                            <th>Người báo</th>
+                            <th>Mức độ</th>
+                            <th>Trạng thái</th>
+                            <th>Mô tả</th>
+                            <th>Hướng xử lý</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(damageReports)}">
+                            <td colspan="6" class="text-center text-muted py-4">Chưa có báo hỏng nào.</td>
+                        </tr>
+                        <tr th:each="dr : ${damageReports}">
+                            <td class="text-nowrap" th:text="${#temporals.format(dr.createdAt, 'dd/MM/yyyy HH:mm')}">-</td>
+                            <td th:text="${dr.reportedBy.fullName}">Người báo</td>
+                            <td>
+                                <span class="badge" th:classappend="'text-bg-' + ${dr.severity.badgeClass}"
+                                      th:text="${dr.severity.label}">Mức độ</span>
+                            </td>
+                            <td>
+                                <span class="badge" th:classappend="'text-bg-' + ${dr.status.badgeClass}"
+                                      th:text="${dr.status.label}">Trạng thái</span>
+                            </td>
+                            <td>
+                                <div th:text="${dr.description}">Mô tả</div>
+                                <a th:if="${dr.imageUrl != null}" th:href="${dr.imageUrl}" target="_blank"
+                                   class="small text-decoration-none"><i class="bi bi-image me-1"></i>Xem ảnh đính kèm</a>
+                            </td>
+                            <td th:text="${dr.resolutionNote ?: '-'}">-</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Audit Log Tab -->
+            <div class="tab-pane fade" id="auditPane" role="tabpanel" sec:authorize="hasAnyRole('MANAGER','ADMIN')">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 small">
+                        <thead>
+                        <tr>
+                            <th>Thời gian</th>
+                            <th>Người thực hiện</th>
+                            <th>Hành động</th>
+                            <th>Chi tiết</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(auditLogs)}">
+                            <td colspan="4" class="text-center text-muted py-4">Chưa có nhật ký thao tác.</td>
+                        </tr>
+                        <tr th:each="logItem : ${auditLogs}">
+                            <td class="text-nowrap" th:text="${#temporals.format(logItem.createdAt, 'dd/MM/yyyy HH:mm:ss')}">-</td>
+                            <td th:text="${logItem.username ?: 'system'}">system</td>
+                            <td><span class="badge text-bg-light border text-dark" th:text="${logItem.action}">ACTION</span></td>
+                            <td th:text="${logItem.detail}">Chi tiết</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="scripts">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const canvas = document.getElementById('assetHealthChart');
+    const emptyEl = document.getElementById('assetHealthEmpty');
+    if (!canvas) return;
+
+    const assetId = canvas.getAttribute('data-asset-id');
+    fetch('/assets/' + assetId + '/health-history')
+        .then(res => res.ok ? res.json() : [])
+        .then(points => {
+            if (!points || points.length === 0) {
+                canvas.parentElement.classList.add('d-none');
+                emptyEl.classList.remove('d-none');
+                return;
+            }
+            new Chart(canvas, {
+                type: 'line',
+                data: {
+                    labels: points.map(p => p.label),
+                    datasets: [{
+                        label: 'Điểm sức khỏe',
+                        data: points.map(p => p.score),
+                        borderColor: '#2563eb',
+                        backgroundColor: 'rgba(37, 99, 235, 0.12)',
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { min: 0, max: 100, ticks: { stepSize: 20 } }
+                    }
+                }
+            });
+        })
+        .catch(() => {
+            canvas.parentElement.classList.add('d-none');
+            emptyEl.classList.remove('d-none');
+        });
+});
+</script>
+</th:block>
+</body>
+</html>

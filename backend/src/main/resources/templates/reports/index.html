@@ -1,0 +1,215 @@
+<!-- backend/src/main/resources/templates/reports/index.html -->
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Báo cáo &amp; Xuất file</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h1 class="h4 fw-bold mb-1">Báo cáo &amp; Xuất dữ liệu (Excel / PDF)</h1>
+            <p class="text-muted small mb-0">
+                Tổng hợp số liệu theo kỳ và xuất tệp Excel (.xlsx) hoặc biên bản PDF trình Ban giám hiệu
+            </p>
+        </div>
+        <a th:href="@{/reports/summary.pdf}" target="_blank" class="btn btn-danger btn-sm">
+            <i class="bi bi-file-earmark-pdf me-1"></i>Xuất Báo cáo Tổng hợp PDF
+        </a>
+    </div>
+
+    <!-- Period Filter -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form th:action="@{/reports}" method="get" class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label for="from" class="form-label small fw-semibold mb-1">Từ ngày</label>
+                    <input type="date" id="from" name="from" th:value="${overview.from}" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-4">
+                    <label for="to" class="form-label small fw-semibold mb-1">Đến ngày</label>
+                    <input type="date" id="to" name="to" th:value="${overview.to}" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm flex-grow-1">
+                        <i class="bi bi-funnel me-1"></i>Cập nhật kỳ báo cáo
+                    </button>
+                    <a th:href="@{/reports}" class="btn btn-outline-secondary btn-sm">Mặc định 90 ngày</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Period KPIs -->
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-lg-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Tổng nguyên giá thiết bị</div>
+                    <div class="h5 fw-bold text-primary mb-1"
+                         th:text="${#numbers.formatDecimal(overview.totalAssetValue, 1, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</div>
+                    <div class="small text-muted" th:text="${overview.totalAssets} + ' thiết bị hoạt động'">0 thiết bị</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Lượt mượn trong kỳ</div>
+                    <div class="h5 fw-bold mb-1" th:text="${overview.periodLoanCount}">0</div>
+                    <div class="small text-success"
+                         th:text="'Trả đúng hạn: ' + ${overview.onTimeReturnRate} + '%'">100%</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Chi phí bảo trì trong kỳ</div>
+                    <div class="h5 fw-bold text-warning mb-1"
+                         th:text="${#numbers.formatDecimal(overview.periodMaintenanceCost, 1, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</div>
+                    <div class="small text-muted" th:text="${overview.periodMaintenanceCount} + ' lượt bảo trì/sửa chữa'">0</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card h-100" th:classappend="${overview.currentOverdueCount > 0} ? ' border-danger'">
+                <div class="card-body">
+                    <div class="text-muted small">Phiếu đang quá hạn hiện tại</div>
+                    <div class="h5 fw-bold text-danger mb-1" th:text="${overview.currentOverdueCount}">0</div>
+                    <a th:href="@{/loans/overdue}" class="small text-decoration-none">Xem chi tiết quá hạn &rarr;</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export Cards -->
+    <div class="row g-4">
+        <!-- 1. Assets Excel -->
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <i class="bi bi-file-earmark-excel text-success me-2"></i>1. Danh mục thiết bị (Excel)
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted">
+                        Xuất toàn bộ danh sách thiết bị kèm nguyên giá, bảo hành, điểm sức khỏe và xác suất rủi ro hỏng 30 ngày.
+                    </p>
+                    <form th:action="@{/reports/assets.xlsx}" method="get" class="row g-2">
+                        <div class="col-sm-4">
+                            <select name="categoryId" class="form-select form-select-sm">
+                                <option value="">Tất cả loại</option>
+                                <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"></option>
+                            </select>
+                        </div>
+                        <div class="col-sm-4">
+                            <select name="locationId" class="form-select form-select-sm">
+                                <option value="">Tất cả vị trí</option>
+                                <option th:each="l : ${locations}" th:value="${l.id}" th:text="${l.name}"></option>
+                            </select>
+                        </div>
+                        <div class="col-sm-4">
+                            <select name="status" class="form-select form-select-sm">
+                                <option value="">Tất cả trạng thái</option>
+                                <option th:each="st : ${statuses}" th:value="${st}" th:text="${st.label}"></option>
+                            </select>
+                        </div>
+                        <div class="col-12 mt-2">
+                            <button type="submit" class="btn btn-success btn-sm">
+                                <i class="bi bi-download me-1"></i>Tải Excel danh mục thiết bị
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Executive Summary PDF -->
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <i class="bi bi-file-earmark-pdf text-danger me-2"></i>2. Báo cáo tổng hợp CSVC &amp; AI (PDF)
+                </div>
+                <div class="card-body d-flex flex-column justify-content-between">
+                    <p class="small text-muted">
+                        Biên bản khổ A4 chuẩn hành chính trường học gồm thống kê trạng thái, số phiếu quá hạn,
+                        tổng hợp nhóm thiết bị rủi ro theo loại kèm dự toán chi phí bảo trì / mua sắm thay thế và phần chữ ký BGH.
+                    </p>
+                    <div>
+                        <a th:href="@{/reports/summary.pdf}" target="_blank" class="btn btn-danger btn-sm">
+                            <i class="bi bi-printer me-1"></i>Xem &amp; In Báo cáo PDF
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Loans Excel -->
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <i class="bi bi-arrow-left-right text-primary me-2"></i>3. Lịch sử mượn trả theo kỳ (Excel)
+                </div>
+                <div class="card-body d-flex flex-column justify-content-between">
+                    <p class="small text-muted">
+                        Xuất tất cả phiếu cấp phát từ
+                        <strong th:text="${#temporals.format(overview.from, 'dd/MM/yyyy')}"></strong> đến
+                        <strong th:text="${#temporals.format(overview.to, 'dd/MM/yyyy')}"></strong>, kèm số ngày trả trễ và tình trạng giao/trả.
+                    </p>
+                    <div>
+                        <a th:href="@{/reports/loans.xlsx(from=${overview.from},to=${overview.to})}"
+                           class="btn btn-outline-success btn-sm">
+                            <i class="bi bi-download me-1"></i>Tải Excel mượn trả
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Overdue Excel -->
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <i class="bi bi-exclamation-triangle text-danger me-2"></i>4. Thiết bị đang quá hạn (Excel)
+                </div>
+                <div class="card-body d-flex flex-column justify-content-between">
+                    <p class="small text-muted">
+                        Xuất danh sách phiếu đang quá hạn kèm số điện thoại, email người mượn và số ngày trễ để đôn đốc thu hồi.
+                    </p>
+                    <div>
+                        <a th:href="@{/reports/overdue.xlsx}" class="btn btn-outline-danger btn-sm">
+                            <i class="bi bi-download me-1"></i>Tải Excel quá hạn
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. Maintenance Cost Excel -->
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <i class="bi bi-tools text-warning me-2"></i>5. Chi phí bảo trì / sửa chữa (Excel)
+                </div>
+                <div class="card-body d-flex flex-column justify-content-between">
+                    <p class="small text-muted">
+                        Xuất chi tiết các đợt sửa chữa, kiểm tra, nâng cấp từ
+                        <strong th:text="${#temporals.format(overview.from, 'dd/MM/yyyy')}"></strong> đến
+                        <strong th:text="${#temporals.format(overview.to, 'dd/MM/yyyy')}"></strong> kèm dòng tổng chi phí.
+                    </p>
+                    <div>
+                        <a th:href="@{/reports/maintenance.xlsx(from=${overview.from},to=${overview.to})}"
+                           class="btn btn-outline-success btn-sm">
+                            <i class="bi bi-download me-1"></i>Tải Excel bảo trì
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

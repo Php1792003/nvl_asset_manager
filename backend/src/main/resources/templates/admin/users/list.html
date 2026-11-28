@@ -1,0 +1,121 @@
+<!-- backend/src/main/resources/templates/admin/users/list.html -->
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Quản lý người dùng</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h1 class="h4 fw-bold mb-1">Quản lý người dùng</h1>
+            <p class="text-muted small mb-0">Phân quyền tài khoản Ban giám hiệu, Quản lý thiết bị và Giáo viên</p>
+        </div>
+        <a th:href="@{/admin/users/new}" class="btn btn-primary">
+            <i class="bi bi-person-plus me-1"></i>Thêm người dùng
+        </a>
+    </div>
+
+    <!-- Search & Filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form th:action="@{/admin/users}" method="get" class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label for="keyword" class="form-label small fw-semibold mb-1">Tìm kiếm</label>
+                    <input type="text" id="keyword" name="keyword" th:value="${keyword}"
+                           class="form-control form-control-sm"
+                           placeholder="Họ tên, tên đăng nhập, email, tổ...">
+                </div>
+                <div class="col-md-3">
+                    <label for="role" class="form-label small fw-semibold mb-1">Vai trò</label>
+                    <select id="role" name="role" class="form-select form-select-sm">
+                        <option value="">-- Tất cả vai trò --</option>
+                        <option th:each="r : ${roles}" th:value="${r}" th:text="${r.label}"
+                                th:selected="${r == selectedRole}"></option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label for="enabled" class="form-label small fw-semibold mb-1">Trạng thái</label>
+                    <select id="enabled" name="enabled" class="form-select form-select-sm">
+                        <option value="">-- Tất cả --</option>
+                        <option value="true" th:selected="${selectedEnabled != null and selectedEnabled}">Hoạt động</option>
+                        <option value="false" th:selected="${selectedEnabled != null and !selectedEnabled}">Đã khóa</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm flex-grow-1">
+                        <i class="bi bi-search me-1"></i>Lọc
+                    </button>
+                    <a th:href="@{/admin/users}" class="btn btn-outline-secondary btn-sm">Đặt lại</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Users Table -->
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                <tr>
+                    <th>Tài khoản</th>
+                    <th>Họ và tên</th>
+                    <th>Tổ / Phòng ban</th>
+                    <th>Liên hệ</th>
+                    <th>Vai trò</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${usersPage.empty}">
+                    <td colspan="7" class="text-center text-muted py-4">Không tìm thấy người dùng phù hợp.</td>
+                </tr>
+                <tr th:each="u : ${usersPage.content}">
+                    <td><code th:text="${u.username}">username</code></td>
+                    <td class="fw-semibold" th:text="${u.fullName}">Họ tên</td>
+                    <td th:text="${u.department != null ? u.department.name : '-'}">-</td>
+                    <td class="small">
+                        <div th:if="${u.email != null}" th:text="${u.email}">email</div>
+                        <div class="text-muted" th:if="${u.phone != null}" th:text="${u.phone}">phone</div>
+                    </td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="'text-bg-' + ${u.role.badgeClass}"
+                              th:text="${u.role.label}">Role</span>
+                    </td>
+                    <td>
+                        <span th:if="${u.enabled}" class="badge text-bg-success">Hoạt động</span>
+                        <span th:if="${!u.enabled}" class="badge text-bg-secondary">Đã khóa</span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <div class="d-inline-flex align-items-center gap-1">
+                            <a th:href="@{/admin/users/{id}/edit(id=${u.id})}"
+                               class="btn btn-sm btn-outline-primary btn-icon" title="Chỉnh sửa">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <form th:action="@{/admin/users/{id}/toggle(id=${u.id})}" method="post" class="d-inline m-0"
+                                  th:attr="data-confirm=${u.enabled ? 'Bạn có chắc muốn khóa tài khoản này? Người dùng sẽ không thể đăng nhập cho đến khi được mở khóa.' : 'Bạn có chắc muốn mở khóa tài khoản này để cho phép đăng nhập trở lại?'},data-confirm-title=${u.enabled ? 'Xác nhận khóa tài khoản' : 'Xác nhận mở khóa tài khoản'},data-confirm-ok=${u.enabled ? 'Khóa tài khoản' : 'Mở khóa'},data-confirm-variant=${u.enabled ? 'danger' : 'success'}">
+                                <button type="submit" class="btn btn-sm btn-icon"
+                                        th:classappend="${u.enabled} ? 'btn-outline-danger' : 'btn-outline-success'"
+                                        th:title="${u.enabled ? 'Khóa tài khoản' : 'Mở khóa tài khoản'}"
+                                        th:disabled="${currentUser != null and currentUser.id == u.id}">
+                                    <i class="bi" th:classappend="${u.enabled} ? 'bi-lock' : 'bi-unlock'"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer bg-white" th:if="${usersPage.totalPages > 1}">
+            <div th:replace="~{fragments/pagination :: pagination(${usersPage}, '/admin/users')}"></div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

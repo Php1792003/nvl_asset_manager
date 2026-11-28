@@ -1,0 +1,49 @@
+<!-- backend/src/main/resources/static/images/logo-mark.svg -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" role="img" aria-label="Logo Trường THCS Nguyễn Văn Linh - School Asset Manager">
+  <defs>
+    <linearGradient id="samBgGrad" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1d4ed8"/>
+      <stop offset="52%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#4f46e5"/>
+    </linearGradient>
+    <linearGradient id="samSheen" x1="12" y1="4" x2="48" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="samShieldFill" x1="32" y1="15" x2="32" y2="49" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="samGold" x1="27" y1="19" x2="37" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded Square Badge -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#samBgGrad)"/>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#samSheen)"/>
+  <rect x="3" y="3" width="58" height="58" rx="15" stroke="#ffffff" stroke-opacity="0.2" stroke-width="1.5"/>
+
+  <!-- Subtle QR Viewfinder Corners -->
+  <g stroke="#ffffff" stroke-opacity="0.58" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11 19.5 V14 C11 12.34 12.34 11 14 11 H19.5"/>
+    <path d="M44.5 11 H50 C51.66 11 53 12.34 53 14 V19.5"/>
+    <path d="M11 44.5 V50 C11 51.66 12.34 53 14 53 H19.5"/>
+    <path d="M44.5 53 H50 C51.66 53 53 51.66 53 50 V44.5"/>
+  </g>
+
+  <!-- Academic Shield -->
+  <path d="M32 15.2 L45.2 20.1 V31.1 C45.2 39.7 39.5 46 32 49 C24.5 46 18.8 39.7 18.8 31.1 V20.1 L32 15.2 Z"
+        fill="url(#samShieldFill)" stroke="#ffffff" stroke-width="2.1" stroke-linejoin="round"/>
+
+  <!-- Open Book Symbol (Education / THCS) -->
+  <path d="M31.4 39.9 C29.1 38.4 26.4 38.1 23.8 38.7 V31 C26.4 30.4 29.1 30.8 31.4 32.5 V39.9 Z"
+        fill="#ffffff"/>
+  <path d="M32.6 39.9 C34.9 38.4 37.6 38.1 40.2 38.7 V31 C37.6 30.4 34.9 30.8 32.6 32.5 V39.9 Z"
+        fill="#ffffff" fill-opacity="0.92"/>
+
+  <!-- Smart AI / Asset Gold Spark -->
+  <path d="M32 19.4 L33.55 23.15 L37.3 24.7 L33.55 26.25 L32 30 L30.45 26.25 L26.7 24.7 L30.45 23.15 Z"
+        fill="url(#samGold)"/>
+</svg>

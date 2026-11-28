@@ -1,0 +1,82 @@
+<!-- backend/src/main/resources/templates/damage/form.html -->
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Gửi báo hỏng thiết bị</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h4 fw-bold mb-1">Gửi phiếu báo hỏng thiết bị</h1>
+            <p class="text-muted small mb-0">Thông báo sự cố để Tổ Thiết bị kịp thời kiểm tra và sửa chữa</p>
+        </div>
+        <a th:href="@{/damage-reports}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Quay lại
+        </a>
+    </div>
+
+    <div class="card mx-auto" style="max-width: 720px;">
+        <div class="card-body">
+            <form th:action="@{/damage-reports}" th:object="${form}" method="post" enctype="multipart/form-data" novalidate
+                  data-confirm="Xác nhận gửi phiếu báo hỏng thiết bị tới Tổ Thiết bị để tiếp nhận xử lý?"
+                  data-confirm-title="Xác nhận gửi báo hỏng"
+                  data-confirm-ok="Gửi báo hỏng"
+                  data-confirm-variant="danger">
+                <div class="mb-3">
+                    <label for="assetId" class="form-label small fw-semibold">
+                        Thiết bị gặp sự cố <span class="text-danger">*</span>
+                    </label>
+                    <select id="assetId" th:field="*{assetId}"
+                            class="form-select" th:classappend="${#fields.hasErrors('assetId')} ? ' is-invalid'" required>
+                        <option value="">-- Chọn thiết bị --</option>
+                        <option th:each="a : ${assets}" th:value="${a.id}"
+                                th:text="${a.assetCode} + ' - ' + ${a.name} + ' (' + ${a.status.label} + ')'"></option>
+                    </select>
+                    <div class="invalid-feedback" th:errors="*{assetId}"></div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="severity" class="form-label small fw-semibold">
+                        Mức độ hư hỏng <span class="text-danger">*</span>
+                    </label>
+                    <select id="severity" th:field="*{severity}"
+                            class="form-select" th:classappend="${#fields.hasErrors('severity')} ? ' is-invalid'">
+                        <option th:each="sv : ${severities}" th:value="${sv}" th:text="${sv.label}"></option>
+                    </select>
+                    <div class="invalid-feedback" th:errors="*{severity}"></div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="description" class="form-label small fw-semibold">
+                        Mô tả chi tiết tình trạng hỏng <span class="text-danger">*</span>
+                    </label>
+                    <textarea id="description" th:field="*{description}" rows="4"
+                              class="form-control" th:classappend="${#fields.hasErrors('description')} ? ' is-invalid'"
+                              placeholder="Mô tả biểu hiện lỗi, vị trí phát sinh sự cố..."></textarea>
+                    <div class="invalid-feedback" th:errors="*{description}"></div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="imageFile" class="form-label small fw-semibold">
+                        Ảnh chụp hiện trạng (tùy chọn, JPG/PNG/WEBP, tối đa 5MB)
+                    </label>
+                    <input type="file" id="imageFile" name="imageFile"
+                           accept=".jpg,.jpeg,.png,.webp,image/*" capture="environment" class="form-control">
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a th:href="@{/damage-reports}" class="btn btn-outline-secondary">Hủy</a>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-send me-1"></i>Gửi báo hỏng
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

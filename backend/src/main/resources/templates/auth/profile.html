@@ -1,0 +1,101 @@
+<!-- backend/src/main/resources/templates/auth/profile.html -->
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Hồ sơ cá nhân</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h4 fw-bold mb-1">Hồ sơ &amp; Đổi mật khẩu</h1>
+            <p class="text-muted small mb-0">Thông tin tài khoản đang đăng nhập</p>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-header">
+                    <i class="bi bi-person-badge me-2 text-primary"></i>Thông tin tài khoản
+                </div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4 text-muted small">Họ và tên</dt>
+                        <dd class="col-sm-8 fw-semibold" th:text="${userProfile.fullName}">Nguyễn Văn A</dd>
+
+                        <dt class="col-sm-4 text-muted small">Tên đăng nhập</dt>
+                        <dd class="col-sm-8"><code th:text="${userProfile.username}">username</code></dd>
+
+                        <dt class="col-sm-4 text-muted small">Vai trò</dt>
+                        <dd class="col-sm-8">
+                            <span class="badge"
+                                  th:classappend="'text-bg-' + ${userProfile.role.badgeClass}"
+                                  th:text="${userProfile.role.label}">Vai trò</span>
+                        </dd>
+
+                        <dt class="col-sm-4 text-muted small">Tổ / Phòng ban</dt>
+                        <dd class="col-sm-8"
+                            th:text="${userProfile.department != null ? userProfile.department.name : 'Chưa gán'}">-</dd>
+
+                        <dt class="col-sm-4 text-muted small">Email</dt>
+                        <dd class="col-sm-8" th:text="${userProfile.email ?: 'Chưa cập nhật'}">-</dd>
+
+                        <dt class="col-sm-4 text-muted small">Điện thoại</dt>
+                        <dd class="col-sm-8" th:text="${userProfile.phone ?: 'Chưa cập nhật'}">-</dd>
+
+                        <dt class="col-sm-4 text-muted small">Đăng nhập gần nhất</dt>
+                        <dd class="col-sm-8 mb-0"
+                            th:text="${userProfile.lastLoginAt != null ? #temporals.format(userProfile.lastLoginAt, 'dd/MM/yyyy HH:mm') : 'Lần đầu'}">-</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-header">
+                    <i class="bi bi-shield-lock me-2 text-primary"></i>Đổi mật khẩu
+                </div>
+                <div class="card-body">
+                    <form th:action="@{/profile/password}" th:object="${passwordForm}" method="post" novalidate
+                          data-confirm="Bạn có chắc chắn muốn cập nhật mật khẩu mới cho tài khoản này?"
+                          data-confirm-title="Xác nhận đổi mật khẩu"
+                          data-confirm-ok="Cập nhật mật khẩu"
+                          data-confirm-variant="primary">
+                        <div class="mb-3">
+                            <label for="currentPassword" class="form-label fw-semibold small">Mật khẩu hiện tại</label>
+                            <input type="password" id="currentPassword" th:field="*{currentPassword}"
+                                   class="form-control" th:classappend="${#fields.hasErrors('currentPassword')} ? ' is-invalid'">
+                            <div class="invalid-feedback" th:errors="*{currentPassword}"></div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="newPassword" class="form-label fw-semibold small">Mật khẩu mới</label>
+                            <input type="password" id="newPassword" th:field="*{newPassword}"
+                                   class="form-control" th:classappend="${#fields.hasErrors('newPassword')} ? ' is-invalid'">
+                            <div class="form-text">Tối thiểu 6 ký tự.</div>
+                            <div class="invalid-feedback" th:errors="*{newPassword}"></div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="confirmPassword" class="form-label fw-semibold small">Xác nhận mật khẩu mới</label>
+                            <input type="password" id="confirmPassword" th:field="*{confirmPassword}"
+                                   class="form-control" th:classappend="${#fields.hasErrors('confirmPassword')} ? ' is-invalid'">
+                            <div class="invalid-feedback" th:errors="*{confirmPassword}"></div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg me-1"></i>Cập nhật mật khẩu
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

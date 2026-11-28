@@ -1,0 +1,60 @@
+<!-- backend/src/main/resources/templates/admin/audit-logs.html -->
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Nhật ký thao tác</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h4 fw-bold mb-1">Nhật ký thao tác hệ thống</h1>
+            <p class="text-muted small mb-0">Theo dõi lịch sử cấp phát, trả thiết bị, sửa đổi dữ liệu, sinh lại QR và quản trị</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 small">
+                <thead>
+                <tr>
+                    <th>Thời gian</th>
+                    <th>Người thực hiện</th>
+                    <th>Hành động</th>
+                    <th>Đối tượng</th>
+                    <th>Chi tiết</th>
+                    <th>IP</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${logsPage.empty}">
+                    <td colspan="6" class="text-center text-muted py-4">Chưa có bản ghi nhật ký nào.</td>
+                </tr>
+                <tr th:each="logItem : ${logsPage.content}">
+                    <td class="text-nowrap"
+                        th:text="${#temporals.format(logItem.createdAt, 'dd/MM/yyyy HH:mm:ss')}">01/01/2026</td>
+                    <td>
+                        <span class="fw-semibold" th:text="${logItem.username ?: 'system'}">system</span>
+                    </td>
+                    <td><span class="badge text-bg-light border text-dark" th:text="${logItem.action}">ACTION</span></td>
+                    <td class="text-nowrap">
+                        <span th:text="${logItem.entity}">ENTITY</span>
+                        <span class="text-muted" th:if="${logItem.entityId != null}"
+                              th:text="'#' + ${logItem.entityId}">#1</span>
+                    </td>
+                    <td th:text="${logItem.detail}">Chi tiết</td>
+                    <td class="text-muted text-nowrap" th:text="${logItem.ipAddress ?: '-'}">-</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer bg-white" th:if="${logsPage.totalPages > 1}">
+            <div th:replace="~{fragments/pagination :: pagination(${logsPage}, '/admin/audit-logs')}"></div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

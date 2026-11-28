@@ -1,0 +1,150 @@
+<!-- backend/src/main/resources/templates/fragments/navbar.html -->
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<body>
+    <nav th:fragment="navbar" class="navbar navbar-expand fixed-top sam-navbar px-3">
+        <div class="container-fluid px-0">
+            <!-- Mobile Sidebar Trigger + Brand -->
+            <div class="d-flex align-items-center gap-2">
+                <button class="btn btn-outline-secondary btn-icon d-lg-none" type="button" data-bs-toggle="offcanvas"
+                    data-bs-target="#mobileSidebar" aria-controls="mobileSidebar" aria-label="Mở menu">
+                    <i class="bi bi-list fs-5"></i>
+                </button>
+                <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-dark mb-0" th:href="@{/dashboard}">
+                    <img th:src="@{/images/logo-icon-256.png}" alt="Logo Trường THCS Nguyễn Văn Linh" class="sam-logo-img">
+                    <div class="d-none d-sm-block lh-1">
+                        <div class="fw-bold" style="font-size: 0.96rem; letter-spacing: -0.015em;">School Asset Manager
+                        </div>
+                        <div class="text-muted fw-normal" style="font-size: 0.7rem;"
+                            th:text="${schoolName ?: 'Quản lý cơ sở vật chất'}">Quản lý cơ sở vật chất</div>
+                    </div>
+                    <span class="d-inline d-sm-none fw-bold">QL Thiết bị</span>
+                </a>
+            </div>
+
+            <!-- Right Controls -->
+            <div class="d-flex align-items-center gap-2 gap-sm-3">
+                <!-- Quick QR Scan Button -->
+                <a th:href="@{/scan}" class="btn btn-primary btn-sm px-3">
+                    <i class="bi bi-qr-code-scan"></i>
+                    <span class="d-none d-md-inline">Quét QR</span>
+                </a>
+
+                <!-- Overdue Quick Indicator (MANAGER / ADMIN) -->
+                <a sec:authorize="hasAnyRole('MANAGER','ADMIN')" th:if="${overdueCount != null and overdueCount > 0}"
+                    th:href="@{/loans/overdue}" class="btn btn-outline-danger btn-sm d-none d-sm-inline-flex"
+                    title="Danh sách thiết bị quá hạn">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    <span th:text="${overdueCount}">0</span>
+                    <span class="d-none d-md-inline">quá hạn</span>
+                </a>
+
+                <!-- Notification Bell Dropdown -->
+                <div class="dropdown">
+                    <button class="btn btn-light position-relative rounded-circle btn-icon"
+                        style="width: 38px; height: 38px;" type="button" id="notifBellBtn" data-bs-toggle="dropdown"
+                        aria-expanded="false" aria-label="Thông báo" title="Thông báo">
+                        <i class="bi bi-bell fs-6"></i>
+                        <span th:if="${unreadNotificationCount != null and unreadNotificationCount > 0}"
+                            class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+                            style="font-size: 0.66rem;"
+                            th:text="${unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}">0</span>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end sam-notif-dropdown p-0 overflow-hidden"
+                        aria-labelledby="notifBellBtn">
+                        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom bg-light">
+                            <span class="fw-semibold small">Thông báo</span>
+                            <span class="badge text-bg-primary rounded-pill"
+                                th:if="${unreadNotificationCount != null and unreadNotificationCount > 0}"
+                                th:text="${unreadNotificationCount} + ' chưa đọc'">0 chưa đọc</span>
+                        </div>
+                        <div class="sam-notif-list">
+                            <div th:if="${#lists.isEmpty(recentNotifications)}"
+                                class="text-center text-muted py-4 small">
+                                <i class="bi bi-bell-slash d-block fs-4 mb-1 opacity-50"></i>
+                                Chưa có thông báo nào
+                            </div>
+                            <a th:each="n : ${recentNotifications}"
+                                th:href="${n.linkUrl != null ? n.linkUrl : '/notifications'}"
+                                th:attr="data-notif-id=${n.id}" class="dropdown-item sam-notif-item"
+                                th:classappend="${!n.readFlag} ? ' unread' : ''">
+                                <div class="d-flex align-items-start gap-2">
+                                    <i class="bi mt-1"
+                                        th:classappend="${n.type.icon} + ' text-' + ${n.type.badgeClass}"></i>
+                                    <div class="flex-grow-1 min-w-0">
+                                        <div class="fw-semibold small text-dark" th:text="${n.title}">Tiêu đề</div>
+                                        <div class="small text-muted text-truncate" th:text="${n.content}">Nội dung
+                                        </div>
+                                        <div class="text-muted" style="font-size: 0.72rem;"
+                                            th:text="${#temporals.format(n.createdAt, 'dd/MM/yyyy HH:mm')}">01/01/2026
+                                            07:00</div>
+                                    </div>
+                                </div>
+                            </a>
+                        </div>
+                        <div class="border-top text-center py-2 bg-light">
+                            <a th:href="@{/notifications}" class="small text-decoration-none fw-semibold">
+                                Xem tất cả thông báo <i class="bi bi-arrow-right ms-1"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- User Profile Dropdown -->
+                <div class="dropdown" th:if="${currentUser != null}">
+                    <button class="btn btn-light dropdown-toggle d-flex align-items-center gap-2 py-1 px-2"
+                        style="border-radius: 0.65rem;" type="button" id="userMenuBtn" data-bs-toggle="dropdown"
+                        aria-expanded="false">
+                        <span
+                            class="bg-primary-subtle text-primary rounded-circle d-inline-flex align-items-center justify-content-center fw-bold"
+                            style="width: 30px; height: 30px; font-size: 0.84rem;"
+                            th:text="${#strings.substring(currentUser.fullName, 0, 1)}">U</span>
+                        <div class="text-start d-none d-md-block lh-1">
+                            <div class="small fw-semibold text-dark" th:text="${currentUser.fullName}">Người dùng</div>
+                            <span class="text-muted" style="font-size: 0.7rem;" th:text="${currentUser.role.label}">Vai
+                                trò</span>
+                        </div>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userMenuBtn" style="min-width: 230px;">
+                        <li class="px-3 py-2 border-bottom mb-1">
+                            <div class="fw-semibold small text-dark" th:text="${currentUser.fullName}">Người dùng</div>
+                            <div class="text-muted small" th:text="'@' + ${currentUser.username}">@user</div>
+                            <span class="badge mt-1" th:classappend="'text-bg-' + ${currentUser.role.badgeClass}"
+                                th:text="${currentUser.role.label}">Vai trò</span>
+                        </li>
+                        <li>
+                            <a class="dropdown-item py-2 d-flex align-items-center gap-2" th:href="@{/profile}">
+                                <i class="bi bi-person-circle text-primary"></i>
+                                <span>Hồ sơ &amp; Đổi mật khẩu</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item py-2 d-flex align-items-center gap-2" th:href="@{/notifications}">
+                                <i class="bi bi-bell text-primary"></i>
+                                <span>Thông báo của tôi</span>
+                            </a>
+                        </li>
+                        <li>
+                            <hr class="dropdown-divider my-1">
+                        </li>
+                        <li>
+                            <form th:action="@{/logout}" method="post" class="m-0"
+                                data-confirm="Bạn có chắc chắn muốn đăng xuất khỏi phiên làm việc hiện tại?"
+                                data-confirm-title="Xác nhận đăng xuất" data-confirm-ok="Đăng xuất"
+                                data-confirm-variant="danger">
+                                <button type="submit"
+                                    class="dropdown-item text-danger py-2 d-flex align-items-center gap-2">
+                                    <i class="bi bi-box-arrow-right"></i>
+                                    <span>Đăng xuất</span>
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </nav>
+</body>
+
+</html>

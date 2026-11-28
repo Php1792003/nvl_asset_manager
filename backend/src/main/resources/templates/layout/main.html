@@ -1,0 +1,130 @@
+<!-- backend/src/main/resources/templates/layout/main.html -->
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
+    <title layout:title-pattern="$CONTENT_TITLE - Quản lý Thiết bị Trường học">Quản lý Thiết bị Trường học</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/images/logo-mark.svg}">
+    <link rel="alternate icon" type="image/png" th:href="@{/images/favicon-64.png}">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+          crossorigin="anonymous">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+          rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <th:block layout:fragment="styles"></th:block>
+</head>
+<body>
+
+<!-- Top Navbar -->
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<!-- Mobile Offcanvas Sidebar -->
+<div class="offcanvas offcanvas-start sam-sidebar-offcanvas" tabindex="-1" id="mobileSidebar"
+     aria-labelledby="mobileSidebarLabel">
+    <div class="offcanvas-header border-bottom border-secondary border-opacity-25">
+        <h6 class="offcanvas-title text-white fw-semibold d-flex align-items-center gap-2" id="mobileSidebarLabel">
+            <img th:src="@{/images/logo-icon-256.png}" alt="Logo" class="sam-logo-img" style="width: 32px; height: 32px;">
+            <span>School Asset Manager</span>
+        </h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Đóng"></button>
+    </div>
+    <div class="offcanvas-body p-0">
+        <div class="sam-sidebar-inner">
+            <div th:replace="~{fragments/sidebar :: navItems}"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Shell Wrapper -->
+<div class="sam-wrapper">
+    <!-- Desktop Sidebar -->
+    <aside class="sam-sidebar">
+        <div th:replace="~{fragments/sidebar :: navItems}"></div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="sam-main">
+        <main class="sam-content">
+            <!-- Flash & inline feedback messages -->
+            <div th:if="${successMessage != null}"
+                 class="alert alert-success alert-dismissible fade show alert-auto-dismiss d-flex align-items-center"
+                 role="alert">
+                <i class="bi bi-check-circle-fill me-2 fs-5"></i>
+                <span th:text="${successMessage}">Thành công</span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+            </div>
+
+            <div th:if="${warningMessage != null}"
+                 class="alert alert-warning alert-dismissible fade show d-flex align-items-center"
+                 role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+                <span th:text="${warningMessage}">Cảnh báo</span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+            </div>
+
+            <div th:if="${errorMessage != null}"
+                 class="alert alert-danger alert-dismissible fade show d-flex align-items-center"
+                 role="alert">
+                <i class="bi bi-x-octagon-fill me-2 fs-5"></i>
+                <span th:text="${errorMessage}">Có lỗi xảy ra</span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+            </div>
+
+            <!-- Page Body -->
+            <div layout:fragment="content"></div>
+        </main>
+
+        <footer class="sam-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <strong th:text="${schoolName ?: 'Trường học'}">Trường học</strong>
+                <span class="text-muted"> &middot; Hệ thống quản lý cơ sở vật chất (QR + AI)</span>
+            </div>
+            <div class="text-muted small">Múi giờ: Asia/Ho_Chi_Minh</div>
+        </footer>
+    </div>
+</div>
+
+<!-- Global Reusable Confirmation Modal (replaces native browser confirm) -->
+<div class="modal fade" id="samConfirmModal" tabindex="-1" aria-labelledby="samConfirmTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 430px;">
+        <div class="modal-content">
+            <div class="modal-body text-center pt-4 pb-3 px-4">
+                <div id="samConfirmIconWrap" class="sam-confirm-icon variant-primary">
+                    <i id="samConfirmIcon" class="bi bi-question-circle-fill"></i>
+                </div>
+                <h5 class="fw-bold mb-2" id="samConfirmTitle">Xác nhận thao tác</h5>
+                <p class="text-muted small mb-0" id="samConfirmMessage">
+                    Bạn có chắc chắn muốn thực hiện thao tác này?
+                </p>
+            </div>
+            <div class="modal-footer justify-content-center gap-2 border-top-0 bg-white pb-4 pt-1">
+                <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">
+                    Hủy bỏ
+                </button>
+                <button type="button" id="samConfirmOkBtn" class="btn btn-primary px-4">
+                    Xác nhận
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+        crossorigin="anonymous"></script>
+<script th:src="@{/js/app.js}"></script>
+<th:block layout:fragment="scripts"></th:block>
+</body>
+</html>

@@ -1,0 +1,22 @@
+# .gitignore
+target/
+*.class
+*.log
+*.pid
+logs/
+uploads/
+.idea/
+*.iml
+.vscode/
+.env
+.env.local
+.env.production
+__pycache__/
+*.pyc
+.venv/
+ai-service/models/*.joblib
+ai-service/models/*.keras
+ai-service/models/model_metadata.json
+ai-service/data/images/
+.DS_Store
+Thumbs.db

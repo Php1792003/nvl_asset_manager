@@ -1,0 +1,132 @@
+<!-- backend/src/main/resources/templates/inventory/list.html -->
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Kiểm kê tài sản</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h1 class="h4 fw-bold mb-1">Kiểm kê cơ sở vật chất theo vị trí</h1>
+            <p class="text-muted small mb-0">Tạo phiên kiểm kê, quét QR từng thiết bị tại phòng và xuất biên bản chênh lệch ra Excel</p>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newInventoryModal">
+            <i class="bi bi-plus-lg me-1"></i>Tạo phiên kiểm kê mới
+        </button>
+    </div>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 small">
+                <thead>
+                <tr>
+                    <th>Mã phiên</th>
+                    <th>Tên phiên &amp; Vị trí</th>
+                    <th>Người tạo</th>
+                    <th>Thời gian</th>
+                    <th>Trạng thái</th>
+                    <th class="text-center">Kết quả (Đủ / Thiếu / Sai VT / Thừa)</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${sessionsPage.empty}">
+                    <td colspan="7" class="text-center text-muted py-5">
+                        <i class="bi bi-clipboard-check fs-1 d-block mb-2 opacity-50"></i>
+                        Chưa có phiên kiểm kê nào. Nhấn <strong>Tạo phiên kiểm kê mới</strong> để bắt đầu.
+                    </td>
+                </tr>
+                <tr th:each="s : ${sessionsPage.content}">
+                    <td class="text-nowrap">
+                        <a th:href="@{/inventory/{id}(id=${s.id})}" class="fw-bold text-decoration-none"
+                           th:text="${s.code}">KK-2026-0001</a>
+                    </td>
+                    <td>
+                        <div class="fw-semibold" th:text="${s.name}">Tên phiên</div>
+                        <div class="text-muted" style="font-size: 0.78rem;">
+                            <i class="bi bi-geo-alt me-1"></i><span th:text="${s.location.displayName}">Vị trí</span>
+                        </div>
+                    </td>
+                    <td th:text="${s.startedBy.fullName}">Người tạo</td>
+                    <td class="text-nowrap">
+                        <div th:text="${#temporals.format(s.startedAt, 'dd/MM/yyyy HH:mm')}"></div>
+                        <div class="text-muted" style="font-size: 0.75rem;" th:if="${s.completedAt != null}"
+                             th:text="'Xong: ' + ${#temporals.format(s.completedAt, 'dd/MM/yyyy HH:mm')}"></div>
+                    </td>
+                    <td>
+                        <span class="badge" th:classappend="'text-bg-' + ${s.status.badgeClass}"
+                              th:text="${s.status.label}">Trạng thái</span>
+                    </td>
+                    <td class="text-center text-nowrap">
+                        <span class="badge text-bg-success" th:text="${s.presentCount} + '/' + ${s.expectedCount}" title="Đủ / Dự kiến">0/0</span>
+                        <span class="badge text-bg-danger ms-1" th:text="'Thiếu ' + ${s.missingCount}">0</span>
+                        <span class="badge text-bg-warning ms-1" th:text="'Sai VT ' + ${s.wrongLocationCount}">0</span>
+                        <span class="badge text-bg-info ms-1" th:text="'Thừa ' + ${s.extraCount}">0</span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <div class="d-inline-flex align-items-center gap-1">
+                            <a th:href="@{/inventory/{id}(id=${s.id})}" class="btn btn-sm btn-primary">
+                                <i class="bi bi-qr-code-scan"></i><span th:text="${s.inProgress ? 'Quét kiểm kê' : 'Xem báo cáo'}">Mở</span>
+                            </a>
+                            <a th:href="@{/inventory/{id}/export.xlsx(id=${s.id})}"
+                               class="btn btn-sm btn-outline-success btn-icon" title="Xuất Excel">
+                                <i class="bi bi-file-earmark-excel"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer bg-white" th:if="${sessionsPage.totalPages > 1}">
+            <div th:replace="~{fragments/pagination :: pagination(${sessionsPage}, '/inventory')}"></div>
+        </div>
+    </div>
+
+    <!-- Start New Inventory Session Modal -->
+    <div class="modal fade" id="newInventoryModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form th:action="@{/inventory}" method="post">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold">
+                            <i class="bi bi-clipboard-plus me-2 text-primary"></i>Tạo phiên kiểm kê theo vị trí
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="locationId" class="form-label small fw-semibold">
+                                Vị trí / Phòng cần kiểm kê <span class="text-danger">*</span>
+                            </label>
+                            <select id="locationId" name="locationId" class="form-select" required>
+                                <option value="">-- Chọn vị trí --</option>
+                                <option th:each="l : ${locations}" th:value="${l.id}" th:text="${l.displayName}"></option>
+                            </select>
+                            <div class="form-text">Hệ thống tự động lập danh sách thiết bị đang đăng ký tại vị trí này.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="sessionName" class="form-label small fw-semibold">Tên phiên kiểm kê (tùy chọn)</label>
+                            <input type="text" id="sessionName" name="name" class="form-control"
+                                   placeholder="Ví dụ: Kiểm kê cuối học kỳ I - Phòng Tin học 1">
+                        </div>
+                        <div class="mb-0">
+                            <label for="sessionNote" class="form-label small fw-semibold">Ghi chú</label>
+                            <textarea id="sessionNote" name="note" rows="2" class="form-control"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-primary">Bắt đầu kiểm kê</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

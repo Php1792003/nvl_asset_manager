@@ -1,0 +1,255 @@
+<!-- backend/src/main/resources/templates/maintenance/form.html -->
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+    layout:decorate="~{layout/main}">
+
+<head>
+    <title>Ghi nhận bảo trì / sửa chữa</title>
+</head>
+
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1 class="h4 fw-bold mb-1">Tạo phiếu bảo trì / sửa chữa</h1>
+                <p class="text-muted small mb-0">
+                    Phiếu <strong>Sửa chữa</strong> chỉ áp dụng cho thiết bị đang báo hỏng hoặc ở trạng thái Hỏng; chọn
+                    <strong>Kiểm tra định kỳ / Nâng cấp</strong> cho thiết bị khác.
+                </p>
+            </div>
+            <a th:href="@{/maintenance}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i>Danh sách bảo trì
+            </a>
+        </div>
+
+        <div class="card mx-auto" style="max-width: 780px;">
+            <div class="card-body">
+                <form th:action="@{/maintenance}" th:object="${form}" method="post" novalidate
+                    data-confirm="Xác nhận lưu phiếu bảo trì / sửa chữa và cập nhật trạng thái thiết bị tương ứng?"
+                    data-confirm-title="Xác nhận lưu phiếu bảo trì" data-confirm-ok="Lưu phiếu bảo trì"
+                    data-confirm-variant="primary">
+                    <input type="hidden" id="damageReportId" th:field="*{damageReportId}">
+
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="type" class="form-label small fw-semibold">
+                                Loại nghiệp vụ <span class="text-danger">*</span>
+                            </label>
+                            <select id="type" th:field="*{type}" class="form-select"
+                                th:classappend="${#fields.hasErrors('type')} ? ' is-invalid'">
+                                <option th:each="t : ${types}" th:value="${t}" th:text="${t.label}"></option>
+                            </select>
+                            <div class="invalid-feedback" th:errors="*{type}"></div>
+                        </div>
+
+                        <div class="col-md-8">
+                            <label for="assetId" class="form-label small fw-semibold">
+                                Thiết bị <span class="text-danger">*</span>
+                            </label>
+                            <select id="assetId" th:field="*{assetId}" class="form-select"
+                                th:classappend="${#fields.hasErrors('assetId')} ? ' is-invalid'" required>
+                                <option value="">-- Chọn thiết bị --</option>
+                                <option th:each="a : ${assets}" th:value="${a.id}"
+                                    th:with="dr=${activeDamageMap[a.id]}, isRepairable=${repairableAssetIds.contains(a.id)}"
+                                    th:attr="data-repairable=${isRepairable},
+                                             data-damage-id=${dr != null ? dr.id : ''},
+                                             data-damage-status=${dr != null ? dr.status.label : ''},
+                                             data-damage-severity=${dr != null ? dr.severity.label : ''},
+                                             data-damage-desc=${dr != null ? dr.description : ''},
+                                             data-repair-label=${a.assetCode + ' - ' + a.name + ' (' + a.status.label + (dr != null ? ' · Báo hỏng #' + dr.id + ': ' + dr.status.label : '') + ')'},
+                                             data-general-label=${a.assetCode + ' - ' + a.name + ' (' + a.status.label + ')'}"
+                                    th:text="${a.assetCode} + ' - ' + ${a.name} + ' (' + ${a.status.label} + ')'">
+                                </option>
+                            </select>
+                            <div class="invalid-feedback" th:errors="*{assetId}"></div>
+                            <div id="assetFilterHint" class="form-text"></div>
+
+                            <!-- Empty damaged list warning -->
+                            <div id="noRepairableAlert" class="alert alert-warning small py-2 mt-2 mb-0 d-none">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Hiện không có thiết bị nào đang báo hỏng / Hỏng. Bạn có thể
+                                <a th:href="@{/damage-reports/new}" class="alert-link">gửi phiếu báo hỏng</a>
+                                trước hoặc chuyển Loại nghiệp vụ sang <strong>Kiểm tra định kỳ / Nâng cấp</strong>.
+                            </div>
+
+                            <!-- Linked Damage Report Context Banner -->
+                            <div id="linkedDamageInfo" class="alert alert-danger small py-2 mt-2 mb-0 d-none">
+                                <div class="fw-semibold mb-1">
+                                    <i class="bi bi-flag-fill me-1"></i>
+                                    <span id="linkedDamageTitle">Báo hỏng liên kết</span>
+                                </div>
+                                <div id="linkedDamageDesc"></div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="performedDate" class="form-label small fw-semibold">Ngày thực hiện</label>
+                            <input type="date" id="performedDate" th:field="*{performedDate}" class="form-control">
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="cost" class="form-label small fw-semibold">Chi phí dự kiến / thực tế
+                                (VNĐ)</label>
+                            <input type="number" id="cost" th:field="*{cost}" min="0" step="1000" class="form-control"
+                                th:classappend="${#fields.hasErrors('cost')} ? ' is-invalid'">
+                            <div class="invalid-feedback" th:errors="*{cost}"></div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="performedBy" class="form-label small fw-semibold">Đơn vị / Kỹ thuật viên</label>
+                            <input type="text" id="performedBy" th:field="*{performedBy}" class="form-control"
+                                placeholder="Tổ Thiết bị, nhà cung cấp...">
+                        </div>
+
+                        <div class="col-12">
+                            <label for="description" class="form-label small fw-semibold">
+                                Nội dung công việc <span class="text-danger">*</span>
+                            </label>
+                            <textarea id="description" th:field="*{description}" rows="3" class="form-control"
+                                th:classappend="${#fields.hasErrors('description')} ? ' is-invalid'"
+                                placeholder="Mô tả hạng mục kiểm tra, thay thế linh kiện, nâng cấp..."></textarea>
+                            <div class="invalid-feedback" th:errors="*{description}"></div>
+                        </div>
+
+                        <div class="col-md-6 d-flex align-items-center">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="completeImmediately"
+                                    th:field="*{completeImmediately}">
+                                <label class="form-check-label small fw-semibold" for="completeImmediately">
+                                    Đã hoàn thành ngay (đưa thiết bị về Sẵn sàng)
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6" id="resultConditionWrapper">
+                            <label for="resultCondition" class="form-label small fw-semibold">Tình trạng sau xử
+                                lý</label>
+                            <select id="resultCondition" th:field="*{resultCondition}" class="form-select">
+                                <option th:each="cd : ${conditions}" th:value="${cd}" th:text="${cd.label}"></option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+                    <div class="d-flex justify-content-end gap-2">
+                        <a th:href="@{/maintenance}" class="btn btn-outline-secondary">Hủy</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg me-1"></i>Lưu phiếu bảo trì
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <th:block layout:fragment="scripts">
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const typeSelect = document.getElementById('type');
+                const assetSelect = document.getElementById('assetId');
+                const damageIdInput = document.getElementById('damageReportId');
+                const descInput = document.getElementById('description');
+                const hintEl = document.getElementById('assetFilterHint');
+                const emptyAlert = document.getElementById('noRepairableAlert');
+                const damageInfo = document.getElementById('linkedDamageInfo');
+                const damageTitle = document.getElementById('linkedDamageTitle');
+                const damageDesc = document.getElementById('linkedDamageDesc');
+                const toggle = document.getElementById('completeImmediately');
+                const wrapper = document.getElementById('resultConditionWrapper');
+
+                // Snapshot all asset options from server-rendered select
+                const allOptions = Array.from(assetSelect.options)
+                    .filter(function (o) { return o.value !== ''; })
+                    .map(function (o) {
+                        return {
+                            value: o.value,
+                            repairable: o.getAttribute('data-repairable') === 'true',
+                            damageId: o.getAttribute('data-damage-id') || '',
+                            damageStatus: o.getAttribute('data-damage-status') || '',
+                            damageSeverity: o.getAttribute('data-damage-severity') || '',
+                            damageDesc: o.getAttribute('data-damage-desc') || '',
+                            repairLabel: o.getAttribute('data-repair-label') || o.textContent,
+                            generalLabel: o.getAttribute('data-general-label') || o.textContent
+                        };
+                    });
+
+                let lastAutoFilledDesc = '';
+
+                function syncDamageBanner() {
+                    const isRepair = typeSelect.value === 'REPAIR';
+                    const selected = allOptions.find(function (o) { return o.value === assetSelect.value; });
+
+                    if (isRepair && selected && selected.damageId) {
+                        if (damageIdInput) damageIdInput.value = selected.damageId;
+                        damageTitle.textContent = 'Liên kết Báo hỏng #' + selected.damageId
+                            + ' (' + selected.damageStatus + ' · Mức ' + selected.damageSeverity + ')';
+                        damageDesc.textContent = selected.damageDesc;
+                        damageInfo.classList.remove('d-none');
+
+                        const currentDesc = (descInput.value || '').trim();
+                        if (!currentDesc || currentDesc === lastAutoFilledDesc) {
+                            lastAutoFilledDesc = 'Sửa chữa theo báo hỏng #' + selected.damageId + ': ' + selected.damageDesc;
+                            descInput.value = lastAutoFilledDesc;
+                        }
+                    } else {
+                        if (damageIdInput && !isRepair) {
+                            damageIdInput.value = '';
+                        } else if (damageIdInput && (!selected || !selected.damageId)) {
+                            damageIdInput.value = '';
+                        }
+                        damageInfo.classList.add('d-none');
+                    }
+                }
+
+                function syncAssetOptions() {
+                    const isRepair = typeSelect.value === 'REPAIR';
+                    const prevValue = assetSelect.value;
+                    const filtered = isRepair
+                        ? allOptions.filter(function (o) { return o.repairable; })
+                        : allOptions;
+
+                    assetSelect.innerHTML = '';
+                    const placeholder = document.createElement('option');
+                    placeholder.value = '';
+                    placeholder.textContent = isRepair
+                        ? '-- Chọn thiết bị đang báo hỏng / Hỏng --'
+                        : '-- Chọn thiết bị --';
+                    assetSelect.appendChild(placeholder);
+
+                    filtered.forEach(function (item) {
+                        const opt = document.createElement('option');
+                        opt.value = item.value;
+                        opt.textContent = isRepair ? item.repairLabel : item.generalLabel;
+                        if (item.value === prevValue) {
+                            opt.selected = true;
+                        }
+                        assetSelect.appendChild(opt);
+                    });
+
+                    if (isRepair) {
+                        hintEl.textContent = 'Đang lọc ' + filtered.length + ' thiết bị báo hỏng / ở trạng thái Hỏng.';
+                        emptyAlert.classList.toggle('d-none', filtered.length > 0);
+                    } else {
+                        hintEl.textContent = 'Hiển thị ' + filtered.length + ' thiết bị khả dụng để kiểm tra định kỳ / nâng cấp.';
+                        emptyAlert.classList.add('d-none');
+                    }
+
+                    syncDamageBanner();
+                }
+
+                function syncCompleteToggle() {
+                    wrapper.style.opacity = toggle.checked ? '1' : '0.45';
+                }
+
+                typeSelect.addEventListener('change', syncAssetOptions);
+                assetSelect.addEventListener('change', syncDamageBanner);
+                toggle.addEventListener('change', syncCompleteToggle);
+
+                syncAssetOptions();
+                syncCompleteToggle();
+            });
+        </script>
+    </th:block>
+</body>
+
+</html>

@@ -1,0 +1,395 @@
+<!-- backend/src/main/resources/templates/recommendations/index.html -->
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Đề xuất bảo trì &amp; mua sắm</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <h1 class="h4 fw-bold mb-0">Đề xuất bảo trì &amp; mua sắm (AI)</h1>
+                <span th:if="${aiHealthy}" class="badge text-bg-success">
+                    <i class="bi bi-cpu me-1"></i>AI Service: Trực tuyến
+                </span>
+                <span th:if="${!aiHealthy}" class="badge text-bg-secondary">
+                    <i class="bi bi-sliders me-1"></i>Dự phòng: Công thức Lớp 1
+                </span>
+            </div>
+            <p class="text-muted small mb-0">
+                Tổng hợp thiết bị rủi ro hỏng cao, nhóm theo loại kèm ước tính chi phí bảo trì / thay thế và quy trình BGH duyệt
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <form th:action="@{/recommendations/recalculate}" method="post" class="m-0"
+                  data-confirm="Chạy tính lại điểm sức khỏe và dự báo rủi ro hỏng AI cho toàn bộ thiết bị ngay bây giờ?"
+                  data-confirm-title="Tính lại điểm &amp; AI"
+                  data-confirm-ok="Chạy đánh giá ngay"
+                  data-confirm-variant="primary">
+                <button type="submit" class="btn btn-primary btn-sm">
+                    <i class="bi bi-arrow-clockwise me-1"></i>Tính lại điểm &amp; AI ngay
+                </button>
+            </form>
+            <a th:href="@{/recommendations/export-training.csv}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-filetype-csv me-1"></i>Xuất CSV huấn luyện AI
+            </a>
+            <button type="button" class="btn btn-outline-primary btn-sm"
+                    data-bs-toggle="modal" data-bs-target="#newProcurementModal">
+                <i class="bi bi-plus-lg me-1"></i>Tạo đề xuất mua sắm
+            </button>
+        </div>
+    </div>
+
+    <!-- KPI Overview -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card border-danger h-100">
+                <div class="card-body">
+                    <div class="small text-muted">Thiết bị rủi ro / cần chú ý</div>
+                    <div class="h3 fw-bold text-danger mb-0" th:text="${summary.totalAtRisk}">0</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-warning h-100">
+                <div class="card-body">
+                    <div class="small text-muted">Cần bảo trì / sửa chữa</div>
+                    <div class="h3 fw-bold text-warning mb-1" th:text="${summary.needsMaintenanceCount}">0</div>
+                    <div class="small text-muted">
+                        Ước tính:
+                        <strong th:text="${#numbers.formatDecimal(summary.totalEstimatedMaintenanceCost, 1, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-dark h-100">
+                <div class="card-body">
+                    <div class="small text-muted">Đề xuất thanh lý / thay mới</div>
+                    <div class="h3 fw-bold mb-1" th:text="${summary.retireRecommendedCount}">0</div>
+                    <div class="small text-muted">
+                        Ước tính:
+                        <strong th:text="${#numbers.formatDecimal(summary.totalEstimatedReplacementCost, 1, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-primary h-100">
+                <div class="card-body">
+                    <div class="small text-muted">Tổng ngân sách dự kiến</div>
+                    <div class="h4 fw-bold text-primary mb-0"
+                         th:text="${#numbers.formatDecimal(summary.totalEstimatedMaintenanceCost.add(summary.totalEstimatedReplacementCost), 1, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 1: Grouped by Category with Cost Estimates -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <i class="bi bi-layers me-2 text-primary"></i>Tổng hợp theo loại thiết bị &amp; dự toán kinh phí
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 small">
+                <thead>
+                <tr>
+                    <th>Loại thiết bị</th>
+                    <th class="text-center">Số TB rủi ro</th>
+                    <th class="text-center">Cần bảo trì</th>
+                    <th class="text-center">Đề xuất thay mới</th>
+                    <th class="text-end">Ước tính bảo trì</th>
+                    <th class="text-end">Ước tính mua mới</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(summary.categoryGroups)}">
+                    <td colspan="7" class="text-center text-muted py-4">
+                        Chưa ghi nhận nhóm thiết bị nào có rủi ro cao.
+                    </td>
+                </tr>
+                <tr th:each="g : ${summary.categoryGroups}">
+                    <td class="fw-semibold" th:text="${g.categoryName}">Máy chiếu</td>
+                    <td class="text-center"><span class="badge text-bg-danger" th:text="${g.totalAtRisk}">0</span></td>
+                    <td class="text-center" th:text="${g.maintenanceCount}">0</td>
+                    <td class="text-center" th:text="${g.retireCount}">0</td>
+                    <td class="text-end text-nowrap"
+                        th:text="${#numbers.formatDecimal(g.estimatedMaintenanceCost, 1, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</td>
+                    <td class="text-end text-nowrap fw-semibold"
+                        th:text="${#numbers.formatDecimal(g.estimatedReplacementCost, 1, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</td>
+                    <td class="text-end">
+                        <button type="button" class="btn btn-sm btn-outline-primary prefill-purchase-btn"
+                                th:if="${g.retireCount > 0}"
+                                th:attr="data-cat-id=${g.categoryId},data-cat-name=${g.categoryName},data-qty=${g.retireCount},data-cost=${g.estimatedReplacementCost}"
+                                data-bs-toggle="modal" data-bs-target="#newProcurementModal">
+                            Lập đề xuất mua
+                        </button>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Section 2: High-Risk Asset Details -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <i class="bi bi-exclamation-diamond me-2 text-danger"></i>Danh sách thiết bị rủi ro cao
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 small">
+                <thead>
+                <tr>
+                    <th>Thiết bị</th>
+                    <th>Điểm sức khỏe</th>
+                    <th>Xác suất hỏng 30 ngày</th>
+                    <th>Yếu tố ảnh hưởng</th>
+                    <th>Khuyến nghị &amp; Chi phí</th>
+                    <th class="text-end">Hành động</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(summary.assetItems)}">
+                    <td colspan="6" class="text-center text-muted py-4">
+                        Toàn bộ thiết bị đang ở mức ổn định.
+                    </td>
+                </tr>
+                <tr th:each="item : ${summary.assetItems}">
+                    <td>
+                        <a th:href="@{/assets/{id}(id=${item.asset.id})}"
+                           class="fw-semibold text-decoration-none"
+                           th:text="${item.asset.assetCode}">TB-2026-00007</a>
+                        <div class="fw-medium" th:text="${item.asset.name}">Tên thiết bị</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">
+                            <span th:text="${item.asset.category.name}">Loại</span>
+                            &middot;
+                            <span class="badge" th:classappend="'text-bg-' + ${item.asset.status.badgeClass}"
+                                  th:text="${item.asset.status.label}">Trạng thái</span>
+                        </div>
+                    </td>
+                    <td class="text-nowrap">
+                        <div class="fw-bold"
+                             th:text="${item.asset.healthScore != null ? item.asset.healthScore + '/100' : 'Chưa tính'}">--</div>
+                        <span th:if="${item.asset.healthLevel != null}" class="badge"
+                              th:classappend="'text-bg-' + ${item.asset.healthLevel.badgeClass}"
+                              th:text="${item.asset.healthLevel.label}">Mức</span>
+                    </td>
+                    <td class="text-nowrap">
+                        <div th:if="${item.asset.failureProbability != null}">
+                            <strong th:text="${#numbers.formatDecimal(item.asset.failureProbability * 100, 1, 1)} + '%'">0%</strong>
+                            <span th:if="${item.asset.riskLevel != null}" class="badge ms-1"
+                                  th:classappend="'text-bg-' + ${item.asset.riskLevel.badgeClass}"
+                                  th:text="${item.asset.riskLevel.label}">Cao</span>
+                            <div class="text-muted" style="font-size: 0.72rem;"
+                                 th:if="${item.asset.predictionSource != null}"
+                                 th:text="${item.asset.predictionSource.label}"></div>
+                        </div>
+                        <span th:if="${item.asset.failureProbability == null}" class="text-muted">-</span>
+                    </td>
+                    <td style="max-width: 260px;">
+                        <ul class="mb-0 ps-3" th:if="${!#lists.isEmpty(item.riskFactors)}">
+                            <li th:each="f : ${item.riskFactors}" th:text="${f}">Yếu tố</li>
+                        </ul>
+                        <span th:if="${#lists.isEmpty(item.riskFactors)}" class="text-muted">-</span>
+                    </td>
+                    <td>
+                        <div class="fw-semibold" th:text="${item.recommendedAction}">Khuyến nghị</div>
+                        <div class="text-muted"
+                             th:text="'Ước tính: ' + ${#numbers.formatDecimal(item.estimatedCost, 1, 'COMMA', 0, 'POINT')} + ' đ'"></div>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <div class="d-inline-flex align-items-center gap-1">
+                            <a th:if="${item.asset.status.name() != 'ON_LOAN'}"
+                               th:href="@{/maintenance/new(assetId=${item.asset.id})}"
+                               class="btn btn-sm btn-outline-warning btn-icon" title="Tạo phiếu bảo trì">
+                                <i class="bi bi-tools"></i>
+                            </a>
+                            <form th:action="@{/procurement}" method="post" class="d-inline m-0"
+                                  data-confirm="Gửi đề xuất thanh lý thiết bị này lên Ban giám hiệu phê duyệt?"
+                                  data-confirm-title="Đề xuất thanh lý thiết bị"
+                                  data-confirm-ok="Gửi đề xuất"
+                                  data-confirm-variant="danger">
+                                <input type="hidden" name="type" value="DISPOSAL">
+                                <input type="hidden" name="assetId" th:value="${item.asset.id}">
+                                <input type="hidden" name="categoryId" th:value="${item.asset.category.id}">
+                                <input type="hidden" name="title"
+                                       th:value="'Đề xuất thanh lý ' + ${item.asset.assetCode} + ' - ' + ${item.asset.name}">
+                                <input type="hidden" name="reason"
+                                       th:value="'Điểm sức khỏe ' + ${item.asset.healthScore} + '/100, khuyến nghị thanh lý từ hệ thống đánh giá'">
+                                <button type="submit" class="btn btn-sm btn-outline-danger btn-icon" title="Đề xuất thanh lý">
+                                    <i class="bi bi-archive"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Section 3: Procurement & Disposal Approval Queue -->
+    <div class="card">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span><i class="bi bi-clipboard2-check me-2 text-primary"></i>Đề xuất mua sắm / thanh lý trình Ban giám hiệu</span>
+            <div class="btn-group btn-group-sm" role="group">
+                <a th:href="@{/recommendations}" class="btn"
+                   th:classappend="${selectedStatus == null} ? 'btn-primary' : 'btn-outline-secondary'">Tất cả</a>
+                <a th:each="st : ${procurementStatuses}" th:href="@{/recommendations(status=${st})}" class="btn"
+                   th:classappend="${st == selectedStatus} ? 'btn-primary' : 'btn-outline-secondary'"
+                   th:text="${st.label}">Trạng thái</a>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 small">
+                <thead>
+                <tr>
+                    <th>Loại</th>
+                    <th>Nội dung đề xuất</th>
+                    <th>SL</th>
+                    <th class="text-end">Dự toán</th>
+                    <th>Người đề xuất</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end" sec:authorize="hasRole('ADMIN')">Phê duyệt (BGH)</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${procurementPage.empty}">
+                    <td colspan="7" class="text-center text-muted py-4">Chưa có đề xuất mua sắm / thanh lý nào.</td>
+                </tr>
+                <tr th:each="pr : ${procurementPage.content}">
+                    <td>
+                        <span class="badge" th:classappend="'text-bg-' + ${pr.type.badgeClass}"
+                              th:text="${pr.type.label}">Loại</span>
+                    </td>
+                    <td>
+                        <div class="fw-semibold" th:text="${pr.title}">Tiêu đề</div>
+                        <div class="text-muted" th:text="${pr.reason}">Lý do</div>
+                        <div class="text-info fst-italic" th:if="${pr.reviewNote != null}"
+                             th:text="'Ý kiến BGH: ' + ${pr.reviewNote}"></div>
+                    </td>
+                    <td th:text="${pr.quantity}">1</td>
+                    <td class="text-end text-nowrap"
+                        th:text="${pr.estimatedCost != null ? #numbers.formatDecimal(pr.estimatedCost, 1, 'COMMA', 0, 'POINT') + ' đ' : '-'}">-</td>
+                    <td>
+                        <div th:text="${pr.requestedBy.fullName}">Quản lý</div>
+                        <div class="text-muted" style="font-size: 0.75rem;"
+                             th:text="${#temporals.format(pr.createdAt, 'dd/MM/yyyy')}"></div>
+                    </td>
+                    <td>
+                        <span class="badge" th:classappend="'text-bg-' + ${pr.status.badgeClass}"
+                              th:text="${pr.status.label}">Chờ duyệt</span>
+                    </td>
+                    <td class="text-end text-nowrap" sec:authorize="hasRole('ADMIN')">
+                        <div class="d-inline-flex align-items-center gap-1" th:if="${pr.status.name() == 'PENDING'}">
+                            <form th:action="@{/procurement/{id}/approve(id=${pr.id})}" method="post" class="d-inline m-0"
+                                  data-confirm="Phê duyệt đề xuất này? Nếu là đề xuất Thanh lý, thiết bị sẽ chuyển sang trạng thái Đã thanh lý."
+                                  data-confirm-title="Phê duyệt đề xuất"
+                                  data-confirm-ok="Phê duyệt"
+                                  data-confirm-variant="success">
+                                <button type="submit" class="btn btn-sm btn-success">
+                                    <i class="bi bi-check-lg"></i>Duyệt
+                                </button>
+                            </form>
+                            <form th:action="@{/procurement/{id}/reject(id=${pr.id})}" method="post" class="d-inline m-0"
+                                  data-confirm="Bạn chắc chắn muốn từ chối đề xuất này?"
+                                  data-confirm-title="Từ chối đề xuất"
+                                  data-confirm-ok="Từ chối"
+                                  data-confirm-variant="danger">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <i class="bi bi-x-lg"></i>Từ chối
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- New Procurement Proposal Modal -->
+    <div class="modal fade" id="newProcurementModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form th:action="@{/procurement}" method="post">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold">Tạo đề xuất mua sắm / bảo trì / thanh lý</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="procType" class="form-label small fw-semibold">Loại đề xuất</label>
+                                <select id="procType" name="type" class="form-select">
+                                    <option th:each="t : ${procurementTypes}" th:value="${t}" th:text="${t.label}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="procCategory" class="form-label small fw-semibold">Loại thiết bị</label>
+                                <select id="procCategory" name="categoryId" class="form-select">
+                                    <option value="">-- Tùy chọn --</option>
+                                    <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"></option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label for="procTitle" class="form-label small fw-semibold">
+                                    Tiêu đề đề xuất <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" id="procTitle" name="title" class="form-control" required
+                                       placeholder="Ví dụ: Mua thay thế 2 máy chiếu hỏng">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="procQty" class="form-label small fw-semibold">Số lượng</label>
+                                <input type="number" id="procQty" name="quantity" min="1" value="1" class="form-control" required>
+                            </div>
+                            <div class="col-md-8">
+                                <label for="procCost" class="form-label small fw-semibold">Dự toán chi phí (VNĐ)</label>
+                                <input type="number" id="procCost" name="estimatedCost" min="0" step="100000" class="form-control">
+                            </div>
+                            <div class="col-12">
+                                <label for="procReason" class="form-label small fw-semibold">Cơ sở / Lý do đề xuất</label>
+                                <textarea id="procReason" name="reason" rows="3" class="form-control"
+                                          placeholder="Nêu rõ thực trạng thiết bị và nhu cầu giảng dạy..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-primary">Gửi Ban giám hiệu</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="scripts">
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.prefill-purchase-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const catId = btn.getAttribute('data-cat-id');
+            const catName = btn.getAttribute('data-cat-name');
+            const qty = btn.getAttribute('data-qty') || '1';
+            const cost = btn.getAttribute('data-cost') || '';
+
+            document.getElementById('procType').value = 'PURCHASE';
+            document.getElementById('procCategory').value = catId || '';
+            document.getElementById('procTitle').value = 'Mua thay thế ' + qty + ' ' + catName + ' đề xuất thanh lý';
+            document.getElementById('procQty').value = qty;
+            document.getElementById('procCost').value = cost;
+            document.getElementById('procReason').value = 'Thay thế nhóm thiết bị ' + catName + ' xuống cấp nghiêm trọng theo đánh giá AI/sức khỏe.';
+        });
+    });
+});
+</script>
+</th:block>
+</body>
+</html>

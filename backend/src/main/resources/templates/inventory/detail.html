@@ -1,0 +1,407 @@
+<!-- backend/src/main/resources/templates/inventory/detail.html -->
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="'Kiểm kê ' + ${invSession.code}">Chi tiết phiên kiểm kê</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+        <div>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                <span class="badge text-bg-dark fs-6" th:text="${invSession.code}">KK-2026-0001</span>
+                <span class="badge" th:classappend="'text-bg-' + ${invSession.status.badgeClass}"
+                      th:text="${invSession.status.label}">Trạng thái</span>
+            </div>
+            <h1 class="h4 fw-bold mb-1" th:text="${invSession.name}">Tên phiên kiểm kê</h1>
+            <p class="text-muted small mb-0">
+                <i class="bi bi-geo-alt me-1"></i><strong th:text="${invSession.location.displayName}">Vị trí</strong>
+                &middot; Bắt đầu: <span th:text="${#temporals.format(invSession.startedAt, 'dd/MM/yyyy HH:mm')}"></span>
+                &middot; Phụ trách: <span th:text="${invSession.startedBy.fullName}"></span>
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a th:href="@{/inventory/{id}/export.xlsx(id=${invSession.id})}" class="btn btn-success btn-sm">
+                <i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel
+            </a>
+            <form th:if="${invSession.inProgress}" th:action="@{/inventory/{id}/complete(id=${invSession.id})}"
+                  method="post" class="m-0"
+                  data-confirm="Hoàn tất phiên kiểm kê? Các thiết bị dự kiến nhưng chưa quét sẽ được ghi nhận là THIẾU."
+                  data-confirm-title="Hoàn tất phiên kiểm kê"
+                  data-confirm-ok="Chốt &amp; Hoàn tất"
+                  data-confirm-variant="primary">
+                <button type="submit" class="btn btn-primary btn-sm">
+                    <i class="bi bi-check2-circle me-1"></i>Hoàn tất phiên
+                </button>
+            </form>
+            <form th:if="${invSession.inProgress}" th:action="@{/inventory/{id}/cancel(id=${invSession.id})}"
+                  method="post" class="m-0"
+                  data-confirm="Bạn chắc chắn muốn hủy phiên kiểm kê này? Dữ liệu quét sẽ được giữ lại ở trạng thái Đã hủy."
+                  data-confirm-title="Hủy phiên kiểm kê"
+                  data-confirm-ok="Hủy phiên"
+                  data-confirm-variant="danger">
+                <button type="submit" class="btn btn-outline-danger btn-sm">
+                    <i class="bi bi-x-circle me-1"></i>Hủy phiên
+                </button>
+            </form>
+            <a th:href="@{/inventory}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i>Danh sách
+            </a>
+        </div>
+    </div>
+
+    <!-- Live Counters -->
+    <div class="row g-2 mb-4">
+        <div class="col-6 col-md-2">
+            <div class="card text-center py-2">
+                <div class="small text-muted">Dự kiến</div>
+                <div class="h4 fw-bold mb-0" id="cntExpected" th:text="${invSession.expectedCount}">0</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="card text-center py-2 border-success">
+                <div class="small text-success">Đủ (có mặt)</div>
+                <div class="h4 fw-bold mb-0 text-success" id="cntPresent" th:text="${invSession.presentCount}">0</div>
+            </div>
+        </div>
+        <div class="col-4 col-md-3" th:if="${invSession.inProgress}">
+            <div class="card text-center py-2">
+                <div class="small text-muted">Chưa quét</div>
+                <div class="h4 fw-bold mb-0 text-secondary" id="cntPending" th:text="${pendingCount}">0</div>
+            </div>
+        </div>
+        <div class="col-4 col-md-3" th:if="${!invSession.inProgress}">
+            <div class="card text-center py-2 border-danger">
+                <div class="small text-danger">Thiếu</div>
+                <div class="h4 fw-bold mb-0 text-danger" th:text="${invSession.missingCount}">0</div>
+            </div>
+        </div>
+        <div class="col-4 col-md-2">
+            <div class="card text-center py-2 border-warning">
+                <div class="small text-warning">Sai vị trí</div>
+                <div class="h4 fw-bold mb-0 text-warning" id="cntWrongLoc" th:text="${invSession.wrongLocationCount}">0</div>
+            </div>
+        </div>
+        <div class="col-4 col-md-3">
+            <div class="card text-center py-2 border-info">
+                <div class="small text-info">Thừa</div>
+                <div class="h4 fw-bold mb-0 text-info" id="cntExtra" th:text="${invSession.extraCount}">0</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active QR Scanner Panel -->
+    <div class="card mb-4 border-primary" th:if="${invSession.inProgress}">
+        <div class="card-header bg-primary-subtle text-primary-emphasis fw-bold d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span><i class="bi bi-qr-code-scan me-2"></i>Quét QR kiểm kê liên tục</span>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <select id="invCameraSelect" class="form-select form-select-sm d-none" style="width: auto; max-width: 210px;"
+                        aria-label="Chọn camera"></select>
+                <button type="button" id="toggleInvZoomBtn" class="btn btn-sm btn-outline-primary d-none"
+                        title="Phóng vừa khung khi dùng camera dọc">
+                    <i class="bi bi-zoom-in"></i><span class="d-none d-sm-inline">Phóng vừa khung</span>
+                </button>
+                <button type="button" id="toggleInvCamBtn" class="btn btn-sm btn-primary">
+                    <i class="bi bi-camera-video me-1"></i>Bật camera quét
+                </button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div id="inv-qr-reader" class="qr-scanner-box mb-3 d-none"></div>
+
+            <form id="invManualScanForm" class="row g-2 align-items-center mb-3"
+                  th:attr="data-session-id=${invSession.id}">
+                <div class="col-sm-9">
+                    <input type="text" id="invScanInput" class="form-control form-control-lg"
+                           placeholder="Quét bằng đầu đọc mã vạch/QR hoặc nhập mã TB (VD: TB-2026-00001) rồi nhấn Enter..."
+                           autocomplete="off" autofocus>
+                </div>
+                <div class="col-sm-3 d-grid">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="bi bi-check2 me-1"></i>Ghi nhận
+                    </button>
+                </div>
+            </form>
+
+            <div id="invScanFeedback" class="alert alert-light border small py-2 mb-0">
+                Sẵn sàng quét thiết bị trong <strong th:text="${invSession.location.name}">phòng</strong>.
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter & Items Table -->
+    <div class="card">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span><i class="bi bi-list-check me-2 text-primary"></i>Chi tiết danh sách thiết bị</span>
+            <div class="btn-group btn-group-sm" role="group">
+                <a th:href="@{/inventory/{id}(id=${invSession.id})}" class="btn"
+                   th:classappend="${selectedResult == null} ? 'btn-primary' : 'btn-outline-secondary'">Tất cả</a>
+                <a th:each="r : ${results}" th:href="@{/inventory/{id}(id=${invSession.id},result=${r})}" class="btn"
+                   th:classappend="${r == selectedResult} ? 'btn-primary' : 'btn-outline-secondary'"
+                   th:text="${r.label}">Kết quả</a>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 small">
+                <thead>
+                <tr>
+                    <th>Mã thiết bị</th>
+                    <th>Tên thiết bị</th>
+                    <th>Loại</th>
+                    <th>Vị trí đăng ký</th>
+                    <th>Trạng thái HT</th>
+                    <th>Thời gian quét</th>
+                    <th>Kết quả</th>
+                    <th>Ghi chú</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(items)}">
+                    <td colspan="8" class="text-center text-muted py-4">Không có thiết bị nào trong mục này.</td>
+                </tr>
+                <tr th:each="item : ${items}">
+                    <td class="text-nowrap">
+                        <a th:href="@{/assets/{id}(id=${item.asset.id})}" class="fw-semibold text-decoration-none"
+                           th:text="${item.asset.assetCode}">TB-2026-00001</a>
+                    </td>
+                    <td th:text="${item.asset.name}">Tên thiết bị</td>
+                    <td th:text="${item.asset.category.name}">Loại</td>
+                    <td th:text="${item.registeredLocation != null ? item.registeredLocation.name : 'Chưa gán'}">-</td>
+                    <td>
+                        <span class="badge" th:classappend="'text-bg-' + ${item.asset.status.badgeClass}"
+                              th:text="${item.asset.status.label}"></span>
+                    </td>
+                    <td class="text-nowrap"
+                        th:text="${item.scannedAt != null ? #temporals.format(item.scannedAt, 'dd/MM/yyyy HH:mm:ss') : '-'}">-</td>
+                    <td>
+                        <span class="badge" th:classappend="'text-bg-' + ${item.result.badgeClass}"
+                              th:text="${item.result.label}">Kết quả</span>
+                    </td>
+                    <td class="text-muted" th:text="${item.note ?: '-'}">-</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="scripts">
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('invManualScanForm');
+    if (!form) return;
+
+    const sessionId = form.getAttribute('data-session-id');
+    const input = document.getElementById('invScanInput');
+    const feedback = document.getElementById('invScanFeedback');
+    const camBtn = document.getElementById('toggleInvCamBtn');
+    const zoomBtn = document.getElementById('toggleInvZoomBtn');
+    const camSelect = document.getElementById('invCameraSelect');
+    const readerEl = document.getElementById('inv-qr-reader');
+
+    let qrScanner = null;
+    let cameraActive = false;
+    let selectedCameraId = null;
+    let lastCode = '';
+    let lastScanTime = 0;
+
+    function playBeep(success) {
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            const ctx = new Ctx();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = success ? 880 : 320;
+            gain.gain.value = 0.08;
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.12);
+        } catch (e) { /* ignore audio error */ }
+    }
+
+    function computeQrBox(viewfinderWidth, viewfinderHeight) {
+        const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
+        const size = Math.max(150, Math.min(230, Math.floor(minEdge * 0.68)));
+        return { width: size, height: size };
+    }
+
+    function updateCounters(data) {
+        const setVal = function (id, val) {
+            const el = document.getElementById(id);
+            if (el && val !== undefined) el.textContent = val;
+        };
+        setVal('cntExpected', data.expectedCount);
+        setVal('cntPresent', data.presentCount);
+        setVal('cntPending', data.pendingCount);
+        setVal('cntWrongLoc', data.wrongLocationCount);
+        setVal('cntExtra', data.extraCount);
+    }
+
+    function submitScan(rawCode) {
+        const code = (rawCode || '').trim();
+        if (!code) return;
+
+        const now = Date.now();
+        if (code === lastCode && (now - lastScanTime) < 2500) {
+            return;
+        }
+        lastCode = code;
+        lastScanTime = now;
+
+        const body = new URLSearchParams();
+        body.append('code', code);
+
+        window.samFetch('/inventory/' + sessionId + '/scan', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+            body: body.toString()
+        })
+        .then(res => res.json())
+        .then(data => {
+            updateCounters(data);
+            if (!data.success) {
+                playBeep(false);
+                feedback.className = 'alert alert-danger small py-2 mb-0';
+                feedback.textContent = data.message || 'Không tìm thấy thiết bị.';
+            } else if (data.duplicate) {
+                feedback.className = 'alert alert-info small py-2 mb-0';
+                feedback.textContent = data.message;
+            } else {
+                playBeep(true);
+                const cls = data.result === 'PRESENT' ? 'alert-success' : 'alert-warning';
+                feedback.className = 'alert small py-2 mb-0 ' + cls;
+                feedback.innerHTML = '';
+                const strong = document.createElement('strong');
+                strong.textContent = data.message || '';
+                const reloadBtn = document.createElement('button');
+                reloadBtn.type = 'button';
+                reloadBtn.className = 'btn btn-link btn-sm p-0 ms-2';
+                reloadBtn.textContent = 'Tải lại bảng';
+                reloadBtn.addEventListener('click', function () { window.location.reload(); });
+                feedback.appendChild(strong);
+                feedback.appendChild(reloadBtn);
+            }
+            input.value = '';
+            input.focus();
+        })
+        .catch(() => {
+            feedback.className = 'alert alert-danger small py-2 mb-0';
+            feedback.textContent = 'Lỗi kết nối khi ghi nhận mã quét. Vui lòng thử lại.';
+        });
+    }
+
+    function loadCameras() {
+        if (!camSelect || typeof Html5Qrcode === 'undefined' || !Html5Qrcode.getCameras) return;
+        Html5Qrcode.getCameras().then(function (devices) {
+            if (!devices || devices.length <= 1) {
+                camSelect.classList.add('d-none');
+                return;
+            }
+            camSelect.innerHTML = '';
+            devices.forEach(function (d, idx) {
+                const opt = document.createElement('option');
+                opt.value = d.id;
+                opt.textContent = d.label || ('Camera ' + (idx + 1));
+                if (selectedCameraId && d.id === selectedCameraId) {
+                    opt.selected = true;
+                }
+                camSelect.appendChild(opt);
+            });
+            camSelect.classList.remove('d-none');
+        }).catch(function () { /* ignore camera list error */ });
+    }
+
+    function stopInvCamera() {
+        if (!qrScanner || !cameraActive) return Promise.resolve();
+        return qrScanner.stop().then(function () {
+            cameraActive = false;
+            readerEl.classList.add('d-none');
+            readerEl.classList.remove('is-active', 'is-zoomed');
+            if (zoomBtn) {
+                zoomBtn.classList.add('d-none');
+                zoomBtn.innerHTML = '<i class="bi bi-zoom-in"></i><span class="d-none d-sm-inline">Phóng vừa khung</span>';
+            }
+            if (camBtn) {
+                camBtn.className = 'btn btn-sm btn-primary';
+                camBtn.innerHTML = '<i class="bi bi-camera-video me-1"></i>Bật camera quét';
+            }
+        });
+    }
+
+    function startInvCamera(cameraId) {
+        if (typeof Html5Qrcode === 'undefined') {
+            feedback.className = 'alert alert-warning small py-2 mb-0';
+            feedback.textContent = 'Không tải được thư viện camera. Vui lòng dùng ô nhập mã tay.';
+            return;
+        }
+        readerEl.classList.remove('d-none');
+        if (!qrScanner) {
+            qrScanner = new Html5Qrcode('inv-qr-reader');
+        }
+        const source = cameraId || { facingMode: 'environment' };
+        qrScanner.start(
+            source,
+            { fps: 10, qrbox: computeQrBox },
+            function (decoded) { submitScan(decoded); },
+            function () {}
+        ).then(function () {
+            cameraActive = true;
+            readerEl.classList.add('is-active');
+            if (zoomBtn) zoomBtn.classList.remove('d-none');
+            if (camBtn) {
+                camBtn.className = 'btn btn-sm btn-outline-danger';
+                camBtn.innerHTML = '<i class="bi bi-stop-circle me-1"></i>Tắt camera';
+            }
+            loadCameras();
+        }).catch(function () {
+            readerEl.classList.add('d-none');
+            readerEl.classList.remove('is-active');
+            feedback.className = 'alert alert-warning small py-2 mb-0';
+            feedback.textContent = 'Không mở được camera. Hãy nhập mã thiết bị ở ô bên trên.';
+        });
+    }
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        submitScan(input.value);
+    });
+
+    if (camBtn) {
+        camBtn.addEventListener('click', function () {
+            if (cameraActive) {
+                stopInvCamera();
+            } else {
+                startInvCamera(selectedCameraId);
+            }
+        });
+    }
+
+    if (zoomBtn) {
+        zoomBtn.addEventListener('click', function () {
+            const zoomed = readerEl.classList.toggle('is-zoomed');
+            zoomBtn.innerHTML = zoomed
+                ? '<i class="bi bi-zoom-out"></i><span class="d-none d-sm-inline">Khung mặc định</span>'
+                : '<i class="bi bi-zoom-in"></i><span class="d-none d-sm-inline">Phóng vừa khung</span>';
+        });
+    }
+
+    if (camSelect) {
+        camSelect.addEventListener('change', function () {
+            selectedCameraId = camSelect.value || null;
+            if (cameraActive) {
+                stopInvCamera().then(function () { startInvCamera(selectedCameraId); });
+            }
+        });
+    }
+});
+</script>
+</th:block>
+</body>
+</html>

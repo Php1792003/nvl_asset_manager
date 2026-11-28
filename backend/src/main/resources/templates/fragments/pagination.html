@@ -1,0 +1,39 @@
+<!-- backend/src/main/resources/templates/fragments/pagination.html -->
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav th:fragment="pagination(pageObj, baseUrl)"
+     th:if="${pageObj != null and pageObj.totalPages > 1}"
+     aria-label="Phân trang"
+     class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+    <div class="small text-muted">
+        Trang <strong th:text="${pageObj.number + 1}">1</strong> /
+        <strong th:text="${pageObj.totalPages}">1</strong>
+        (<span th:text="${pageObj.totalElements}">0</span> bản ghi)
+    </div>
+    <ul class="pagination pagination-sm mb-0">
+        <li class="page-item" th:classappend="${pageObj.first} ? ' disabled'">
+            <a class="page-link"
+               th:href="@{${baseUrl}(page=${pageObj.number - 1}, keyword=${keyword}, role=${selectedRole}, enabled=${selectedEnabled}, categoryId=${selectedCategoryId}, locationId=${selectedLocationId}, status=${selectedStatus}, condition=${selectedCondition}, healthLevel=${selectedHealthLevel}, sort=${sort}, dir=${dir})}">
+                &laquo; Trước
+            </a>
+        </li>
+
+        <li class="page-item"
+            th:each="i : ${#numbers.sequence(T(java.lang.Math).max(0, pageObj.number - 2), T(java.lang.Math).min(pageObj.totalPages - 1, pageObj.number + 2))}"
+            th:classappend="${i == pageObj.number} ? ' active'">
+            <a class="page-link"
+               th:href="@{${baseUrl}(page=${i}, keyword=${keyword}, role=${selectedRole}, enabled=${selectedEnabled}, categoryId=${selectedCategoryId}, locationId=${selectedLocationId}, status=${selectedStatus}, condition=${selectedCondition}, healthLevel=${selectedHealthLevel}, sort=${sort}, dir=${dir})}"
+               th:text="${i + 1}">1</a>
+        </li>
+
+        <li class="page-item" th:classappend="${pageObj.last} ? ' disabled'">
+            <a class="page-link"
+               th:href="@{${baseUrl}(page=${pageObj.number + 1}, keyword=${keyword}, role=${selectedRole}, enabled=${selectedEnabled}, categoryId=${selectedCategoryId}, locationId=${selectedLocationId}, status=${selectedStatus}, condition=${selectedCondition}, healthLevel=${selectedHealthLevel}, sort=${sort}, dir=${dir})}">
+                Sau &raquo;
+            </a>
+        </li>
+    </ul>
+</nav>
+</body>
+</html>

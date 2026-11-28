@@ -1,0 +1,423 @@
+<!-- backend/src/main/resources/templates/dashboard/index.html -->
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+    xmlns:sec="http://www.thymeleaf.org/extras/spring-security" layout:decorate="~{layout/main}">
+
+<head>
+    <title>Tổng quan</title>
+</head>
+
+<body>
+    <div layout:fragment="content">
+        <!-- Header & Quick Actions -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div>
+                <h1 class="h4 fw-bold mb-1">Tổng quan cơ sở vật chất</h1>
+                <p class="text-muted small mb-0">
+                    Xin chào <strong th:text="${currentUser.fullName}">Người dùng</strong>
+                    &middot; Hôm nay: <span th:text="${#temporals.format(today, 'dd/MM/yyyy')}">01/01/2026</span>
+                </p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a th:href="@{/scan}" class="btn btn-primary">
+                    <i class="bi bi-qr-code-scan me-1"></i>Quét mã QR
+                </a>
+                <a sec:authorize="hasAnyRole('MANAGER','ADMIN')" th:href="@{/assets/new}"
+                    class="btn btn-outline-primary">
+                    <i class="bi bi-plus-lg me-1"></i>Thêm thiết bị
+                </a>
+                <a sec:authorize="hasAnyRole('MANAGER','ADMIN')" th:href="@{/reports}"
+                    class="btn btn-outline-secondary">
+                    <i class="bi bi-file-earmark-bar-graph me-1"></i>Xuất báo cáo
+                </a>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- MANAGER & ADMIN DASHBOARD                                  -->
+        <!-- ========================================================== -->
+        <th:block sec:authorize="hasAnyRole('MANAGER','ADMIN')">
+            <!-- KPI Cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-md-4 col-xl-2">
+                    <div class="card kpi-card h-100">
+                        <div class="card-body d-flex align-items-center gap-3">
+                            <div class="kpi-icon bg-primary-subtle text-primary">
+                                <i class="bi bi-pc-display"></i>
+                            </div>
+                            <div>
+                                <div class="text-muted small">Tổng thiết bị</div>
+                                <div class="h4 fw-bold mb-0" th:text="${totalAssets}">0</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-4 col-xl-2">
+                    <div class="card kpi-card h-100">
+                        <div class="card-body d-flex align-items-center gap-3">
+                            <div class="kpi-icon bg-success-subtle text-success">
+                                <i class="bi bi-check-circle"></i>
+                            </div>
+                            <div>
+                                <div class="text-muted small">Sẵn sàng</div>
+                                <div class="h4 fw-bold mb-0" th:text="${availableAssets}">0</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-4 col-xl-2">
+                    <div class="card kpi-card h-100">
+                        <div class="card-body d-flex align-items-center gap-3">
+                            <div class="kpi-icon bg-info-subtle text-info">
+                                <i class="bi bi-box-arrow-up-right"></i>
+                            </div>
+                            <div>
+                                <div class="text-muted small">Đang mượn</div>
+                                <div class="h4 fw-bold mb-0" th:text="${onLoanAssets}">0</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-4 col-xl-2">
+                    <a th:href="@{/loans/overdue}" class="text-decoration-none text-reset">
+                        <div class="card kpi-card h-100" th:classappend="${overdueLoansCount > 0} ? ' border-danger'">
+                            <div class="card-body d-flex align-items-center gap-3">
+                                <div class="kpi-icon bg-danger-subtle text-danger">
+                                    <i class="bi bi-exclamation-triangle"></i>
+                                </div>
+                                <div>
+                                    <div class="text-muted small">Quá hạn</div>
+                                    <div class="h4 fw-bold mb-0 text-danger" th:text="${overdueLoansCount}">0</div>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="col-6 col-md-4 col-xl-2">
+                    <div class="card kpi-card h-100">
+                        <div class="card-body d-flex align-items-center gap-3">
+                            <div class="kpi-icon bg-warning-subtle text-warning">
+                                <i class="bi bi-tools"></i>
+                            </div>
+                            <div>
+                                <div class="text-muted small">Đang sửa</div>
+                                <div class="h4 fw-bold mb-0" th:text="${maintenanceAssets}">0</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-4 col-xl-2">
+                    <div class="card kpi-card h-100">
+                        <div class="card-body d-flex align-items-center gap-3">
+                            <div class="kpi-icon bg-secondary-subtle text-danger">
+                                <i class="bi bi-x-octagon"></i>
+                            </div>
+                            <div>
+                                <div class="text-muted small">Hỏng</div>
+                                <div class="h4 fw-bold mb-0" th:text="${brokenAssets}">0</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 1 Charts: Status (Doughnut), Health Distribution (Doughnut), Monthly Loans (Line) -->
+            <div class="row g-4 mb-4">
+                <div class="col-lg-4">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <i class="bi bi-pie-chart me-2 text-primary"></i>Thiết bị theo trạng thái
+                        </div>
+                        <div class="card-body" style="height: 270px; position: relative;">
+                            <canvas id="chartByStatus"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <i class="bi bi-heart-pulse me-2 text-danger"></i>Phân bố mức sức khỏe
+                        </div>
+                        <div class="card-body" style="height: 270px; position: relative;">
+                            <canvas id="chartByHealth"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <i class="bi bi-graph-up me-2 text-success"></i>Lượt mượn 12 tháng gần nhất
+                        </div>
+                        <div class="card-body" style="height: 270px; position: relative;">
+                            <canvas id="chartMonthlyLoans"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 2 Charts: By Category (Bar), Top Damaged Assets, Top Late Borrowers -->
+            <div class="row g-4 mb-4">
+                <div class="col-lg-4">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <i class="bi bi-bar-chart me-2 text-primary"></i>Thiết bị theo loại
+                        </div>
+                        <div class="card-body" style="height: 280px; position: relative;">
+                            <canvas id="chartByCategory"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <i class="bi bi-exclamation-octagon me-2 text-danger"></i>Top thiết bị hay hỏng
+                        </div>
+                        <div class="card-body" style="height: 280px; position: relative;">
+                            <canvas id="chartTopDamaged"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <i class="bi bi-person-exclamation me-2 text-warning"></i>Top người mượn trả trễ
+                        </div>
+                        <div class="card-body" style="height: 280px; position: relative;">
+                            <canvas id="chartTopLateBorrowers"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Attention Lists: Overdue Loans & Low-Health Assets -->
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="card h-100">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <span>
+                                <i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>Cần chú ý: Thiết bị quá
+                                hạn
+                            </span>
+                            <a th:href="@{/loans/overdue}" class="btn btn-sm btn-outline-danger">Xem tất cả</a>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0 small">
+                                <thead>
+                                    <tr>
+                                        <th>Thiết bị</th>
+                                        <th>Người mượn</th>
+                                        <th>Hạn trả</th>
+                                        <th class="text-end">Quá hạn</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:if="${#lists.isEmpty(overdueLoans)}">
+                                        <td colspan="4" class="text-center text-muted py-4">
+                                            <i class="bi bi-check-circle text-success me-1"></i>Không có phiếu mượn nào
+                                            quá hạn.
+                                        </td>
+                                    </tr>
+                                    <tr th:each="loan : ${overdueLoans}">
+                                        <td>
+                                            <a th:href="@{/assets/{id}(id=${loan.asset.id})}"
+                                                class="fw-semibold text-decoration-none"
+                                                th:text="${loan.asset.assetCode}">TB-2026-00001</a>
+                                            <div class="text-muted text-truncate" style="max-width: 190px;"
+                                                th:text="${loan.asset.name}">Tên thiết bị</div>
+                                        </td>
+                                        <td>
+                                            <div th:text="${loan.borrower.fullName}">Giáo viên</div>
+                                            <div class="text-muted" style="font-size: 0.75rem;"
+                                                th:text="${loan.borrower.department != null ? loan.borrower.department.name : ''}">
+                                            </div>
+                                        </td>
+                                        <td th:text="${#temporals.format(loan.dueDate, 'dd/MM/yyyy')}">01/01/2026</td>
+                                        <td class="text-end">
+                                            <span class="badge text-bg-danger"
+                                                th:text="${loan.overdueDaysAt(today)} + ' ngày'">0 ngày</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-6">
+                    <div class="card h-100">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <span>
+                                <i class="bi bi-heart-pulse-fill text-warning me-2"></i>Cần chú ý: Bảo trì / Thanh lý
+                            </span>
+                            <a th:href="@{/recommendations}" class="btn btn-sm btn-outline-primary">Đề xuất AI</a>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0 small">
+                                <thead>
+                                    <tr>
+                                        <th>Thiết bị</th>
+                                        <th>Trạng thái</th>
+                                        <th>Điểm SK</th>
+                                        <th class="text-end">Đánh giá</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:if="${#lists.isEmpty(attentionAssets)}">
+                                        <td colspan="4" class="text-center text-muted py-4">
+                                            Chưa có thiết bị nào ở mức cần bảo trì hoặc thanh lý.
+                                        </td>
+                                    </tr>
+                                    <tr th:each="asset : ${attentionAssets}">
+                                        <td>
+                                            <a th:href="@{/assets/{id}(id=${asset.id})}"
+                                                class="fw-semibold text-decoration-none"
+                                                th:text="${asset.assetCode}">TB-2026-00001</a>
+                                            <div class="text-muted text-truncate" style="max-width: 190px;"
+                                                th:text="${asset.name}">Tên thiết bị</div>
+                                        </td>
+                                        <td>
+                                            <span class="badge" th:classappend="'text-bg-' + ${asset.status.badgeClass}"
+                                                th:text="${asset.status.label}">Trạng thái</span>
+                                        </td>
+                                        <td>
+                                            <span class="fw-bold"
+                                                th:text="${asset.healthScore != null ? asset.healthScore + '/100' : 'Chưa tính'}">--</span>
+                                        </td>
+                                        <td class="text-end">
+                                            <span th:if="${asset.healthLevel != null}" class="badge"
+                                                th:classappend="'text-bg-' + ${asset.healthLevel.badgeClass}"
+                                                th:text="${asset.healthLevel.label}">Mức</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </th:block>
+
+        <!-- ========================================================== -->
+        <!-- TEACHER DASHBOARD                                          -->
+        <!-- ========================================================== -->
+        <th:block sec:authorize="hasRole('TEACHER')">
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-md-3">
+                    <div class="card kpi-card h-100">
+                        <div class="card-body d-flex align-items-center gap-3">
+                            <div class="kpi-icon bg-primary-subtle text-primary">
+                                <i class="bi bi-backpack2"></i>
+                            </div>
+                            <div>
+                                <div class="text-muted small">Đang mượn</div>
+                                <div class="h4 fw-bold mb-0" th:text="${myActiveCount}">0</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <div class="card kpi-card h-100" th:classappend="${myOverdueCount > 0} ? ' border-danger'">
+                        <div class="card-body d-flex align-items-center gap-3">
+                            <div class="kpi-icon bg-danger-subtle text-danger">
+                                <i class="bi bi-exclamation-triangle"></i>
+                            </div>
+                            <div>
+                                <div class="text-muted small">Quá hạn</div>
+                                <div class="h4 fw-bold mb-0 text-danger" th:text="${myOverdueCount}">0</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <div class="card kpi-card h-100">
+                        <div class="card-body d-flex align-items-center gap-3">
+                            <div class="kpi-icon bg-warning-subtle text-warning">
+                                <i class="bi bi-alarm"></i>
+                            </div>
+                            <div>
+                                <div class="text-muted small">Sắp đến hạn</div>
+                                <div class="h4 fw-bold mb-0" th:text="${myDueSoonCount}">0</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <div class="card kpi-card h-100">
+                        <div class="card-body d-flex align-items-center gap-3">
+                            <div class="kpi-icon bg-secondary-subtle text-secondary">
+                                <i class="bi bi-flag"></i>
+                            </div>
+                            <div>
+                                <div class="text-muted small">Báo hỏng đã gửi</div>
+                                <div class="h4 fw-bold mb-0" th:text="${myDamageReportsCount}">0</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-box-seam me-2 text-primary"></i>Thiết bị tôi đang mượn</span>
+                    <a th:href="@{/my-loans}" class="btn btn-sm btn-outline-primary">Xem lịch sử &amp; gia hạn</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Mã thiết bị</th>
+                                <th>Tên thiết bị</th>
+                                <th>Ngày mượn</th>
+                                <th>Hạn trả</th>
+                                <th>Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:if="${#lists.isEmpty(myActiveLoans)}">
+                                <td colspan="5" class="text-center text-muted py-4">
+                                    Hiện tại bạn không mượn thiết bị nào.
+                                </td>
+                            </tr>
+                            <tr th:each="loan : ${myActiveLoans}">
+                                <td>
+                                    <a th:href="@{/assets/{id}(id=${loan.asset.id})}"
+                                        class="fw-semibold text-decoration-none"
+                                        th:text="${loan.asset.assetCode}">TB-2026-00001</a>
+                                </td>
+                                <td th:text="${loan.asset.name}">Tên thiết bị</td>
+                                <td th:text="${#temporals.format(loan.issuedAt, 'dd/MM/yyyy')}">01/01/2026</td>
+                                <td th:text="${#temporals.format(loan.dueDate, 'dd/MM/yyyy')}">08/01/2026</td>
+                                <td>
+                                    <span th:if="${loan.overdueDaysAt(today) > 0}" class="badge text-bg-danger"
+                                        th:text="'Quá hạn ' + ${loan.overdueDaysAt(today)} + ' ngày'">Quá hạn</span>
+                                    <span th:if="${loan.overdueDaysAt(today) == 0}" class="badge text-bg-primary">Đang
+                                        mượn</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </th:block>
+    </div>
+
+    <th:block layout:fragment="scripts">
+        <script sec:authorize="hasAnyRole('MANAGER','ADMIN')"
+            src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+        <script sec:authorize="hasAnyRole('MANAGER','ADMIN')" th:src="@{/js/dashboard-charts.js}"></script>
+    </th:block>
+</body>
+
+</html>
