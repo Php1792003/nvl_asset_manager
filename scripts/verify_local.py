@@ -7,10 +7,20 @@ import sys
 import urllib.parse
 import urllib.request
 
-APP_BASE = os.environ.get("APP_BASE_URL", "http://localhost:8080").rstrip("/")
+APP_PORT = os.environ.get("APP_PORT", "8080")
+APP_BASE = os.environ.get("VERIFY_BASE_URL", f"http://localhost:{APP_PORT}").rstrip("/")
 AI_PORT = os.environ.get("AI_PORT", "8000")
 AI_BASE = f"http://localhost:{AI_PORT}"
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+class LocalhostCookieJar(http.cookiejar.CookieJar):
+    """Allow Secure session cookies over http://localhost (matching modern browsers)."""
+
+    def set_cookie(self, cookie):
+        if APP_BASE.startswith("http://localhost") or APP_BASE.startswith("http://127.0.0.1"):
+            cookie.secure = False
+        super().set_cookie(cookie)
 
 
 def fetch(opener, url):
@@ -19,7 +29,7 @@ def fetch(opener, url):
 
 
 def login(username, password):
-    cj = http.cookiejar.CookieJar()
+    cj = LocalhostCookieJar()
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
     status, _, _, raw = fetch(opener, f"{APP_BASE}/login")
     assert status == 200, f"GET /login returned {status}"
