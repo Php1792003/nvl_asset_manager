@@ -5,6 +5,7 @@ import com.school.asset.dto.UserCreateForm;
 import com.school.asset.dto.UserEditForm;
 import com.school.asset.entity.AuditLog;
 import com.school.asset.entity.User;
+import com.school.asset.entity.enums.ApprovalStatus;
 import com.school.asset.entity.enums.Role;
 import com.school.asset.exception.BusinessException;
 import com.school.asset.service.AuditLogService;
@@ -38,18 +39,22 @@ public class AdminUserController {
     public String listUsers(@RequestParam(required = false) String keyword,
                             @RequestParam(required = false) Role role,
                             @RequestParam(required = false) Boolean enabled,
+                            @RequestParam(required = false) ApprovalStatus approvalStatus,
                             @RequestParam(defaultValue = "0") int page,
                             Model model) {
         int safePage = Math.max(0, page);
         PageRequest pageable = PageRequest.of(safePage, AppConstants.DEFAULT_PAGE_SIZE,
-                Sort.by(Sort.Direction.ASC, "fullName"));
-        Page<User> usersPage = userService.searchUsers(keyword, role, enabled, pageable);
+                Sort.by(Sort.Direction.DESC, "createdAt"));
+        Page<User> usersPage = userService.searchUsers(keyword, role, enabled, approvalStatus, pageable);
 
         model.addAttribute("usersPage", usersPage);
         model.addAttribute("keyword", keyword);
         model.addAttribute("selectedRole", role);
         model.addAttribute("selectedEnabled", enabled);
+        model.addAttribute("selectedApprovalStatus", approvalStatus);
         model.addAttribute("roles", Role.values());
+        model.addAttribute("approvalStatuses", ApprovalStatus.values());
+        model.addAttribute("pendingApprovalCount", userService.countPendingApprovals());
         return "admin/users/list";
     }
 
@@ -120,6 +125,31 @@ public class AdminUserController {
             populateFormOptions(model, true);
             return "admin/users/form";
         }
+    }
+
+    @PostMapping("/users/{id}/approve")
+    public String approveUser(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        try {
+            User approved = userService.approveUser(id);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Đã phê duyệt tài khoản \"" + approved.getFullName() + "\" (" + approved.getEmail()
+                            + ") và gửi email thông báo kích hoạt.");
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/admin/users";
+    }
+
+    @PostMapping("/users/{id}/reject")
+    public String rejectUser(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        try {
+            User rejected = userService.rejectUser(id);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Đã từ chối yêu cầu đăng ký của \"" + rejected.getFullName() + "\" và gửi email thông báo.");
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/admin/users";
     }
 
     @PostMapping("/users/{id}/toggle")

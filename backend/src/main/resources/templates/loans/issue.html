@@ -1,142 +1,195 @@
 <!-- backend/src/main/resources/templates/loans/issue.html -->
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-    layout:decorate="~{layout/main}">
+      layout:decorate="~{layout/main}">
 
 <head>
     <title>Cấp phát thiết bị</title>
 </head>
 
 <body>
-    <div layout:fragment="content">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-            <div>
-                <h1 class="h4 fw-bold mb-1">Cấp phát thiết bị</h1>
-                <p class="text-muted small mb-0">Chỉ hiển thị thiết bị ở trạng thái Sẵn sàng và thuộc danh mục cho mượn
-                </p>
+<div layout:fragment="content">
+    <div class="sam-form-shell-md">
+        <div class="sam-form-header">
+            <div class="sam-form-header-main">
+                <div class="sam-form-header-icon">
+                    <i class="bi bi-box-arrow-right"></i>
+                </div>
+                <div>
+                    <h1 class="sam-form-title">Cấp phát thiết bị</h1>
+                    <p class="sam-form-subtitle">Lập phiếu bàn giao cho cán bộ, giáo viên — chỉ hiển thị thiết bị ở trạng thái Sẵn sàng và được phép cho mượn.</p>
+                </div>
             </div>
-            <div class="d-flex gap-2">
+            <div class="d-flex flex-wrap gap-2">
                 <a th:href="@{/scan}" class="btn btn-outline-primary btn-sm">
-                    <i class="bi bi-qr-code-scan me-1"></i>Quét QR nhanh
+                    <i class="bi bi-qr-code-scan"></i>Quét QR nhanh
                 </a>
                 <a th:href="@{/loans}" class="btn btn-outline-secondary btn-sm">
-                    <i class="bi bi-arrow-left me-1"></i>Danh sách phiếu
+                    <i class="bi bi-arrow-left"></i>Danh sách phiếu
                 </a>
             </div>
         </div>
 
-        <div class="card mx-auto" style="max-width: 760px;">
-            <div class="card-body">
-                <form th:action="@{/loans/issue}" th:object="${form}" method="post" novalidate
-                    data-confirm="Xác nhận lập phiếu cấp phát và bàn giao thiết bị cho người mượn đã chọn?"
-                    data-confirm-title="Xác nhận cấp phát thiết bị" data-confirm-ok="Cấp phát ngay"
-                    data-confirm-variant="primary">
+        <div class="sam-form-card">
+            <form th:action="@{/loans/issue}" th:object="${form}" method="post" novalidate
+                  data-confirm="Xác nhận lập phiếu cấp phát và bàn giao thiết bị cho người mượn đã chọn?"
+                  data-confirm-title="Xác nhận cấp phát thiết bị" data-confirm-ok="Cấp phát ngay"
+                  data-confirm-variant="primary">
+
+                <!-- Section 1: Equipment & Borrower -->
+                <div class="sam-form-section">
+                    <div class="sam-form-section-head">
+                        <span class="sam-section-badge">1</span>
+                        <div>
+                            <h2 class="sam-section-title">Thiết bị &amp; người nhận bàn giao</h2>
+                            <p class="sam-section-desc">Chọn thiết bị và tìm nhanh giáo viên nhận mượn theo tên, tài khoản hoặc tổ chuyên môn.</p>
+                        </div>
+                    </div>
+
                     <div class="mb-3">
-                        <label for="assetId" class="form-label fw-semibold small">
-                            Chọn thiết bị cấp phát <span class="text-danger">*</span>
+                        <label for="assetId" class="sam-field-label">
+                            <span>Chọn thiết bị cấp phát <span class="sam-req">*</span></span>
+                            <span class="sam-optional" th:text="${#lists.size(issuableAssets)} + ' thiết bị sẵn sàng'"></span>
                         </label>
-                        <select id="assetId" th:field="*{assetId}" class="form-select"
-                            th:classappend="${#fields.hasErrors('assetId')} ? ' is-invalid'" required>
-                            <option value="">-- Chọn thiết bị sẵn sàng --</option>
-                            <option th:each="a : ${issuableAssets}" th:value="${a.id}"
-                                th:attr="data-default-days=${a.category.defaultLoanDays},data-condition=${a.conditionLevel}"
-                                th:text="${a.assetCode} + ' - ' + ${a.name} + ' (' + ${a.category.name} + ')'"></option>
-                        </select>
-                        <div class="invalid-feedback" th:errors="*{assetId}"></div>
+                        <div class="input-group sam-input-group">
+                            <span class="input-group-text"><i class="bi bi-laptop"></i></span>
+                            <select id="assetId" th:field="*{assetId}" class="form-select"
+                                    th:classappend="${#fields.hasErrors('assetId')} ? ' is-invalid'" required>
+                                <option value="">-- Chọn thiết bị sẵn sàng --</option>
+                                <option th:each="a : ${issuableAssets}" th:value="${a.id}"
+                                        th:attr="data-default-days=${a.category.defaultLoanDays},data-condition=${a.conditionLevel}"
+                                        th:text="${a.assetCode} + ' - ' + ${a.name} + ' (' + ${a.category.name} + ')'"></option>
+                            </select>
+                        </div>
+                        <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('assetId')}" th:errors="*{assetId}"></div>
                     </div>
 
                     <!-- Borrower Autocomplete -->
-                    <div class="mb-3 position-relative" data-borrower-autocomplete>
-                        <label for="issueBorrowerSearch" class="form-label fw-semibold small">
-                            Người nhận (Giáo viên / Nhân viên) <span class="text-danger">*</span>
+                    <div class="mb-0" data-borrower-autocomplete>
+                        <label for="issueBorrowerSearch" class="sam-field-label">
+                            <span>Người nhận (Giáo viên / Nhân viên) <span class="sam-req">*</span></span>
                         </label>
-                        <input type="text" id="issueBorrowerSearch" data-borrower-search class="form-control"
-                            th:classappend="${#fields.hasErrors('borrowerId')} ? ' is-invalid'"
-                            placeholder="Gõ tên giáo viên, tên đăng nhập hoặc tổ chuyên môn..." autocomplete="off">
-                        <input type="hidden" th:field="*{borrowerId}" data-borrower-id>
-                        <div class="invalid-feedback" th:errors="*{borrowerId}"></div>
-                        <div data-borrower-results class="list-group position-absolute w-100 shadow d-none"
-                            style="z-index: 1050; max-height: 240px; overflow-y: auto;"></div>
+                        <div class="position-relative">
+                            <div class="input-group sam-input-group">
+                                <span class="input-group-text"><i class="bi bi-person-lines-fill"></i></span>
+                                <input type="text" id="issueBorrowerSearch" data-borrower-search class="form-control"
+                                       th:classappend="${#fields.hasErrors('borrowerId')} ? ' is-invalid'"
+                                       placeholder="Gõ tên giáo viên, tên đăng nhập hoặc tổ chuyên môn..." autocomplete="off">
+                            </div>
+                            <input type="hidden" th:field="*{borrowerId}" data-borrower-id>
+                            <div data-borrower-results class="list-group position-absolute w-100 d-none"
+                                 style="z-index: 1050; max-height: 240px; overflow-y: auto;"></div>
+                        </div>
+                        <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('borrowerId')}" th:errors="*{borrowerId}"></div>
                         <div data-borrower-warning class="alert alert-danger small py-2 mt-2 mb-0 d-none"></div>
-                        <div class="form-text" th:if="${blockIfOverdue}">
-                            Chặn tự động nếu người nhận đang có thiết bị quá hạn chưa trả.
+                        <div class="sam-field-hint" th:if="${blockIfOverdue}">
+                            <i class="bi bi-shield-exclamation me-1 text-primary"></i>
+                            Hệ thống tự động cảnh báo và chặn cấp phát nếu người nhận đang có thiết bị quá hạn chưa trả.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Loan Terms & Purpose -->
+                <div class="sam-form-section sam-form-section-soft">
+                    <div class="sam-form-section-head">
+                        <span class="sam-section-badge tone-indigo">2</span>
+                        <div>
+                            <h2 class="sam-section-title">Thời hạn hoàn trả &amp; hiện trạng bàn giao</h2>
+                            <p class="sam-section-desc">Hạn trả mặc định được tự động tính theo nhóm thiết bị ngay khi bạn chọn ở trên.</p>
                         </div>
                     </div>
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
-                            <label for="dueDate" class="form-label fw-semibold small">
-                                Ngày trả dự kiến <span class="text-danger">*</span>
+                            <label for="dueDate" class="sam-field-label">
+                                <span>Ngày trả dự kiến <span class="sam-req">*</span></span>
                             </label>
-                            <input type="date" id="dueDate" th:field="*{dueDate}"
-                                th:attr="min=${minDueDate},max=${maxDueDate}" class="form-control"
-                                th:classappend="${#fields.hasErrors('dueDate')} ? ' is-invalid'" required>
-                            <div class="form-text">Không được ở quá khứ, tối đa 90 ngày.</div>
-                            <div class="invalid-feedback" th:errors="*{dueDate}"></div>
+                            <div class="input-group sam-input-group">
+                                <span class="input-group-text"><i class="bi bi-calendar-event"></i></span>
+                                <input type="date" id="dueDate" th:field="*{dueDate}"
+                                       th:attr="min=${minDueDate},max=${maxDueDate}" class="form-control"
+                                       th:classappend="${#fields.hasErrors('dueDate')} ? ' is-invalid'" required>
+                            </div>
+                            <div class="sam-field-hint">Không chọn ngày trong quá khứ, tối đa 90 ngày.</div>
+                            <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('dueDate')}" th:errors="*{dueDate}"></div>
                         </div>
 
                         <div class="col-md-6">
-                            <label for="conditionOnIssue" class="form-label fw-semibold small">
-                                Tình trạng lúc giao <span class="text-danger">*</span>
+                            <label for="conditionOnIssue" class="sam-field-label">
+                                <span>Tình trạng lúc giao <span class="sam-req">*</span></span>
                             </label>
-                            <select id="conditionOnIssue" th:field="*{conditionOnIssue}" class="form-select"
-                                th:classappend="${#fields.hasErrors('conditionOnIssue')} ? ' is-invalid'">
-                                <option th:each="cd : ${conditions}" th:value="${cd}" th:text="${cd.label}"></option>
-                            </select>
-                            <div class="invalid-feedback" th:errors="*{conditionOnIssue}"></div>
+                            <div class="input-group sam-input-group">
+                                <span class="input-group-text"><i class="bi bi-clipboard-check"></i></span>
+                                <select id="conditionOnIssue" th:field="*{conditionOnIssue}" class="form-select"
+                                        th:classappend="${#fields.hasErrors('conditionOnIssue')} ? ' is-invalid'">
+                                    <option th:each="cd : ${conditions}" th:value="${cd}" th:text="${cd.label}"></option>
+                                </select>
+                            </div>
+                            <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('conditionOnIssue')}" th:errors="*{conditionOnIssue}"></div>
                         </div>
                     </div>
 
-                    <div class="mb-4">
-                        <label for="purpose" class="form-label fw-semibold small">Mục đích sử dụng</label>
-                        <textarea id="purpose" th:field="*{purpose}" rows="2" class="form-control"
-                            th:classappend="${#fields.hasErrors('purpose')} ? ' is-invalid'"
-                            placeholder="Ví dụ: Phục vụ giảng dạy lớp 10A2, sinh hoạt ngoại khóa..."></textarea>
-                        <div class="invalid-feedback" th:errors="*{purpose}"></div>
+                    <div class="mb-0">
+                        <label for="purpose" class="sam-field-label">
+                            <span>Mục đích sử dụng</span>
+                            <span class="sam-optional">Tùy chọn</span>
+                        </label>
+                        <textarea id="purpose" th:field="*{purpose}" rows="3" class="form-control"
+                                  th:classappend="${#fields.hasErrors('purpose')} ? ' is-invalid'"
+                                  placeholder="Ví dụ: Phục vụ giảng dạy lớp 8/2, tiết thực hành phòng bộ môn, sinh hoạt chuyên đề..."></textarea>
+                        <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('purpose')}" th:errors="*{purpose}"></div>
                     </div>
+                </div>
 
-                    <div class="d-flex justify-content-end gap-2">
-                        <a th:href="@{/loans}" class="btn btn-outline-secondary">Hủy</a>
+                <!-- Footer -->
+                <div class="sam-form-footer">
+                    <span class="sam-form-footer-note">
+                        <i class="bi bi-file-earmark-pdf text-primary"></i>
+                        Có thể in phiếu cấp phát PDF ngay sau khi xác nhận.
+                    </span>
+                    <div class="sam-form-footer-actions">
+                        <a th:href="@{/loans}" class="btn btn-outline-secondary">Hủy bỏ</a>
                         <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-check2-circle me-1"></i>Xác nhận cấp phát
+                            <i class="bi bi-check2-circle"></i>Xác nhận cấp phát
                         </button>
                     </div>
-                </form>
-            </div>
+                </div>
+            </form>
         </div>
     </div>
+</div>
 
-    <th:block layout:fragment="scripts">
-        <script th:src="@{/js/borrower-autocomplete.js}"></script>
-        <script>
-            document.addEventListener('DOMContentLoaded', function () {
-                const assetSelect = document.getElementById('assetId');
-                const dueDateInput = document.getElementById('dueDate');
-                const condSelect = document.getElementById('conditionOnIssue');
-                if (!assetSelect || !dueDateInput) return;
+<th:block layout:fragment="scripts">
+    <script th:src="@{/js/borrower-autocomplete.js}"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const assetSelect = document.getElementById('assetId');
+            const dueDateInput = document.getElementById('dueDate');
+            const condSelect = document.getElementById('conditionOnIssue');
+            if (!assetSelect || !dueDateInput) return;
 
-                assetSelect.addEventListener('change', function () {
-                    const opt = assetSelect.options[assetSelect.selectedIndex];
-                    if (!opt || !opt.value) return;
+            assetSelect.addEventListener('change', function () {
+                const opt = assetSelect.options[assetSelect.selectedIndex];
+                if (!opt || !opt.value) return;
 
-                    const days = parseInt(opt.getAttribute('data-default-days') || '7', 10);
-                    const cond = opt.getAttribute('data-condition');
-                    if (!isNaN(days) && days > 0) {
-                        const minStr = dueDateInput.getAttribute('min');
-                        const baseDate = minStr ? new Date(minStr + 'T00:00:00') : new Date();
-                        baseDate.setDate(baseDate.getDate() + Math.min(days, 90));
-                        const yyyy = baseDate.getFullYear();
-                        const mm = String(baseDate.getMonth() + 1).padStart(2, '0');
-                        const dd = String(baseDate.getDate()).padStart(2, '0');
-                        dueDateInput.value = yyyy + '-' + mm + '-' + dd;
-                    }
-                    if (cond && condSelect) {
-                        condSelect.value = cond;
-                    }
-                });
+                const days = parseInt(opt.getAttribute('data-default-days') || '7', 10);
+                const cond = opt.getAttribute('data-condition');
+                if (!isNaN(days) && days > 0) {
+                    const minStr = dueDateInput.getAttribute('min');
+                    const baseDate = minStr ? new Date(minStr + 'T00:00:00') : new Date();
+                    baseDate.setDate(baseDate.getDate() + Math.min(days, 90));
+                    const yyyy = baseDate.getFullYear();
+                    const mm = String(baseDate.getMonth() + 1).padStart(2, '0');
+                    const dd = String(baseDate.getDate()).padStart(2, '0');
+                    dueDateInput.value = yyyy + '-' + mm + '-' + dd;
+                }
+                if (cond && condSelect) {
+                    condSelect.value = cond;
+                }
             });
-        </script>
-    </th:block>
+        });
+    </script>
+</th:block>
 </body>
 
 </html>

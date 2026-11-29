@@ -88,40 +88,59 @@
     </div>
 
     <!-- Start New Inventory Session Modal -->
-    <div class="modal fade" id="newInventoryModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog">
+    <div class="modal fade sam-modal-form" id="newInventoryModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <form th:action="@{/inventory}" method="post">
                     <div class="modal-header">
-                        <h5 class="modal-title fw-bold">
-                            <i class="bi bi-clipboard-plus me-2 text-primary"></i>Tạo phiên kiểm kê theo vị trí
-                        </h5>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="sam-section-badge"><i class="bi bi-clipboard-plus"></i></span>
+                            <div>
+                                <h5 class="modal-title fw-bold fs-6 mb-0">Tạo phiên kiểm kê theo vị trí</h5>
+                                <div class="text-muted" style="font-size: 0.76rem;">Tự động lập danh sách thiết bị đang đăng ký tại phòng</div>
+                            </div>
+                        </div>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                     </div>
                     <div class="modal-body">
                         <div class="mb-3">
-                            <label for="locationId" class="form-label small fw-semibold">
-                                Vị trí / Phòng cần kiểm kê <span class="text-danger">*</span>
+                            <label for="locationId" class="sam-field-label">
+                                <span>Vị trí / Phòng cần kiểm kê <span class="sam-req">*</span></span>
                             </label>
-                            <select id="locationId" name="locationId" class="form-select" required>
-                                <option value="">-- Chọn vị trí --</option>
-                                <option th:each="l : ${locations}" th:value="${l.id}" th:text="${l.displayName}"></option>
-                            </select>
-                            <div class="form-text">Hệ thống tự động lập danh sách thiết bị đang đăng ký tại vị trí này.</div>
+                            <div class="input-group sam-input-group">
+                                <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>
+                                <select id="locationId" name="locationId" class="form-select" required>
+                                    <option value="">-- Chọn vị trí --</option>
+                                    <option th:each="l : ${locations}" th:value="${l.id}" th:text="${l.displayName}"></option>
+                                </select>
+                            </div>
+                            <div class="sam-field-hint">Hệ thống tự động lập danh sách thiết bị đang đăng ký tại vị trí này.</div>
                         </div>
                         <div class="mb-3">
-                            <label for="sessionName" class="form-label small fw-semibold">Tên phiên kiểm kê (tùy chọn)</label>
-                            <input type="text" id="sessionName" name="name" class="form-control"
-                                   placeholder="Ví dụ: Kiểm kê cuối học kỳ I - Phòng Tin học 1">
+                            <label for="sessionName" class="sam-field-label">
+                                <span>Tên phiên kiểm kê</span>
+                                <span class="sam-optional">Tùy chọn</span>
+                            </label>
+                            <div class="input-group sam-input-group">
+                                <span class="input-group-text"><i class="bi bi-card-heading"></i></span>
+                                <input type="text" id="sessionName" name="name" class="form-control"
+                                       placeholder="Ví dụ: Kiểm kê cuối học kỳ I - Phòng Tin học 1">
+                            </div>
                         </div>
                         <div class="mb-0">
-                            <label for="sessionNote" class="form-label small fw-semibold">Ghi chú</label>
-                            <textarea id="sessionNote" name="note" rows="2" class="form-control"></textarea>
+                            <label for="sessionNote" class="sam-field-label">
+                                <span>Ghi chú</span>
+                                <span class="sam-optional">Tùy chọn</span>
+                            </label>
+                            <textarea id="sessionNote" name="note" rows="3" class="form-control"
+                                      placeholder="Thành phần tổ kiểm kê, lưu ý thực địa..."></textarea>
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
-                        <button type="submit" class="btn btn-primary">Bắt đầu kiểm kê</button>
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy bỏ</button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-play-circle"></i>Bắt đầu kiểm kê
+                        </button>
                     </div>
                 </form>
             </div>

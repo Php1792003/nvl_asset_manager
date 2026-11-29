@@ -1,0 +1,420 @@
+<!-- backend/src/main/resources/templates/auth/register.html -->
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng ký tài khoản - School Asset Manager</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/images/logo-mark.svg}">
+    <link rel="alternate icon" type="image/png" th:href="@{/images/favicon-64.png}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+          crossorigin="anonymous">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+          rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="sam-login-body">
+
+<div class="sam-login-wrapper">
+    <!-- Left Executive Hero Panel -->
+    <section class="sam-login-hero">
+        <div class="sam-login-hero-content my-auto">
+            <div class="d-flex align-items-center gap-3 mb-4">
+                <img th:src="@{/images/logo-icon-256.png}" alt="Logo Trường THCS Nguyễn Văn Linh" class="sam-logo-img sam-logo-img-lg">
+                <div>
+                    <div class="fw-bold fs-5 lh-sm text-white">School Asset Manager</div>
+                    <div class="small text-white-50" th:text="${schoolName ?: 'Hệ thống quản lý cơ sở vật chất'}">
+                        Hệ thống quản lý cơ sở vật chất
+                    </div>
+                </div>
+            </div>
+
+            <span class="badge rounded-pill px-3 py-2 mb-3 fw-medium"
+                  style="background: rgba(16, 185, 129, 0.2); color: #a7f3d0; border: 1px solid rgba(110, 231, 183, 0.28); font-size: 0.78rem;">
+                <i class="bi bi-person-check-fill me-1"></i>Cổng đăng ký Giáo viên · Năm học 2026–2027
+            </span>
+
+            <h1 class="sam-auth-hero-title mb-3">
+                Khởi tạo tài khoản quản lý<br>&amp; mượn trả thiết bị dạy học
+            </h1>
+            <p class="text-white-50 mb-4" style="font-size: 0.92rem; line-height: 1.65;">
+                Đăng ký một lần duy nhất theo điểm trường và bộ môn giảng dạy để tra cứu thiết bị, quét mã QR nhận bàn giao và nhận email nhắc hạn tự động.
+            </p>
+
+            <div class="d-flex flex-column gap-3">
+                <div class="sam-login-feature">
+                    <div class="sam-login-feature-icon">
+                        <i class="bi bi-building-check"></i>
+                    </div>
+                    <div>
+                        <div class="fw-semibold text-white mb-1" style="font-size: 0.92rem;">Phân theo điểm trường &amp; bộ môn THCS 2026–2027</div>
+                        <div class="text-white-50" style="font-size: 0.82rem; line-height: 1.5;">
+                            Tự động liên kết tổ chuyên môn theo danh mục môn học CT GDPT 2018 mới nhất.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sam-login-feature">
+                    <div class="sam-login-feature-icon" style="background: rgba(245, 158, 11, 0.2); color: #fcd34d;">
+                        <i class="bi bi-envelope-check-fill"></i>
+                    </div>
+                    <div>
+                        <div class="fw-semibold text-white mb-1" style="font-size: 0.92rem;">Thông báo nhắc hạn tự động qua Email</div>
+                        <div class="text-white-50" style="font-size: 0.82rem; line-height: 1.5;">
+                            Nhận thư xác nhận đăng ký và cảnh báo sắp đến hạn / quá hạn trực tiếp vào hộp thư cá nhân.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sam-login-feature">
+                    <div class="sam-login-feature-icon" style="background: rgba(16, 185, 129, 0.2); color: #6ee7b7;">
+                        <i class="bi bi-shield-check"></i>
+                    </div>
+                    <div>
+                        <div class="fw-semibold text-white mb-1" style="font-size: 0.92rem;">Đăng nhập linh hoạt &amp; bảo mật</div>
+                        <div class="text-white-50" style="font-size: 0.82rem; line-height: 1.5;">
+                            Dùng trực tiếp địa chỉ email đã đăng ký cùng mật khẩu mã hóa BCrypt để truy cập mọi lúc.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sam-login-hero-content pt-3 mt-4 border-top border-white border-opacity-10 d-flex flex-wrap justify-content-between align-items-center gap-2 text-white-50" style="font-size: 0.8rem;">
+            <span><i class="bi bi-shield-lock me-1 text-info"></i>Mật khẩu mã hóa BCrypt &amp; ghi nhận nhật ký</span>
+            <span>CT GDPT 2018 · 2026–2027</span>
+        </div>
+    </section>
+
+    <!-- Right Registration Form Panel -->
+    <main class="sam-login-panel">
+        <div class="sam-register-box">
+            <!-- Mobile Brand Header -->
+            <div class="d-flex d-lg-none align-items-center gap-3 mb-4 pb-3 border-bottom">
+                <img th:src="@{/images/logo-icon-256.png}" alt="Logo Trường THCS Nguyễn Văn Linh" class="sam-logo-img" style="width: 44px; height: 44px;">
+                <div>
+                    <div class="fw-bold fs-6 text-dark">School Asset Manager</div>
+                    <div class="small text-muted" th:text="${schoolName ?: 'Hệ thống quản lý cơ sở vật chất'}">
+                        Hệ thống quản lý cơ sở vật chất
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle mb-2 px-2 py-1 fw-semibold" style="font-size: 0.76rem;">
+                    <i class="bi bi-building me-1"></i>
+                    <span th:text="${schoolName ?: 'Trường học'}">Trường học</span>
+                </span>
+                <h2 class="fw-bold text-dark mb-1" style="font-size: 1.55rem; letter-spacing: -0.015em;">Đăng ký tài khoản</h2>
+                <p class="text-muted mb-0" style="font-size: 0.86rem;">
+                    Sau khi đăng ký, bạn sẽ nhận mã xác nhận email và chờ Ban Giám hiệu phê duyệt kích hoạt.
+                </p>
+            </div>
+
+            <!-- Error Alert -->
+            <div th:if="${registerError != null}"
+                 class="alert alert-danger d-flex align-items-start gap-2 small py-2 px-3 mb-3" role="alert">
+                <i class="bi bi-exclamation-octagon-fill mt-1 flex-shrink-0"></i>
+                <span th:text="${registerError}">Lỗi đăng ký</span>
+            </div>
+
+            <form th:action="@{/register}" th:object="${registerForm}" method="post" id="samRegisterForm" novalidate>
+                <!-- Hàng 1: Họ và tên + Tên đăng nhập (50/50 thẳng trục dọc) -->
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <label for="fullName" class="sam-auth-label">
+                            <span>Họ và tên <span class="text-danger">*</span></span>
+                        </label>
+                        <div class="input-group sam-login-input-group">
+                            <span class="input-group-text"><i class="bi bi-person-vcard"></i></span>
+                            <input type="text" id="fullName" th:field="*{fullName}"
+                                   class="form-control"
+                                   th:classappend="${#fields.hasErrors('fullName')} ? ' is-invalid'"
+                                   placeholder="VD: Nguyễn Văn Minh"
+                                   required autofocus autocomplete="name">
+                            <div class="invalid-feedback" th:errors="*{fullName}"></div>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-6">
+                        <label for="username" class="sam-auth-label">
+                            <span>Tên đăng nhập <span class="text-danger">*</span></span>
+                        </label>
+                        <div class="input-group sam-login-input-group">
+                            <span class="input-group-text"><i class="bi bi-person"></i></span>
+                            <input type="text" id="username" th:field="*{username}"
+                                   class="form-control"
+                                   th:classappend="${#fields.hasErrors('username')} ? ' is-invalid'"
+                                   placeholder="VD: gv.minh"
+                                   minlength="3" maxlength="50" pattern="[a-zA-Z0-9._-]+"
+                                   required autocomplete="username">
+                            <div class="invalid-feedback" th:errors="*{username}"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hàng 2: Điểm trường + Email nhận thông báo (50/50 thẳng trục dọc) -->
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <label for="campus" class="sam-auth-label">
+                            <span>Điểm trường <span class="text-danger">*</span></span>
+                        </label>
+                        <div class="input-group sam-login-input-group">
+                            <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>
+                            <select id="campus" th:field="*{campus}"
+                                    class="form-select"
+                                    th:classappend="${#fields.hasErrors('campus')} ? ' is-invalid'"
+                                    required>
+                                <option value="">Chọn điểm trường</option>
+                                <option th:each="c : ${campuses}" th:value="${c}" th:text="${c}"></option>
+                            </select>
+                            <div class="invalid-feedback" th:errors="*{campus}"></div>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-6">
+                        <label for="email" class="sam-auth-label">
+                            <span>Email nhận thông báo <span class="text-danger">*</span></span>
+                        </label>
+                        <div class="input-group sam-login-input-group">
+                            <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                            <input type="email" id="email" th:field="*{email}"
+                                   class="form-control"
+                                   th:classappend="${#fields.hasErrors('email')} ? ' is-invalid'"
+                                   placeholder="VD: giaovien@gmail.com"
+                                   required autocomplete="email">
+                            <div class="invalid-feedback" th:errors="*{email}"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hàng 3: Môn đang giảng dạy (Full width để không bao giờ bị cắt tên môn dài) -->
+                <div class="mb-3">
+                    <label for="teachingSubject" class="sam-auth-label">
+                        <span>Môn đang giảng dạy <span class="text-danger">*</span></span>
+                        <span class="text-muted fw-normal" style="font-size: 0.75rem;">THCS · 2026–2027</span>
+                    </label>
+                    <div class="input-group sam-login-input-group">
+                        <span class="input-group-text"><i class="bi bi-book"></i></span>
+                        <select id="teachingSubject" th:field="*{teachingSubject}"
+                                class="form-select"
+                                th:classappend="${#fields.hasErrors('teachingSubject')} ? ' is-invalid'"
+                                required>
+                            <option value="">-- Chọn môn giảng dạy theo CT GDPT 2018 --</option>
+                            <option th:each="sub : ${teachingSubjects}" th:value="${sub}" th:text="${sub}"></option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{teachingSubject}"></div>
+                    </div>
+                </div>
+
+                <!-- Hàng 4: Mật khẩu & Xác nhận mật khẩu (50/50 thẳng hàng) -->
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <label for="password" class="sam-auth-label">
+                            <span>Mật khẩu <span class="text-danger">*</span></span>
+                        </label>
+                        <div class="input-group sam-login-input-group">
+                            <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                            <input type="password" id="password" th:field="*{password}"
+                                   class="form-control border-end-0"
+                                   th:classappend="${#fields.hasErrors('password')} ? ' is-invalid'"
+                                   placeholder="Tối thiểu 6 ký tự"
+                                   minlength="6" required autocomplete="new-password">
+                            <button class="btn btn-outline-secondary border-start-0 bg-white toggle-pw-btn"
+                                    type="button" data-target="password"
+                                    aria-label="Hiện hoặc ẩn mật khẩu" style="border-color: #cbd5e1;">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                            <div class="invalid-feedback" th:errors="*{password}"></div>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-6">
+                        <label for="confirmPassword" class="sam-auth-label">
+                            <span>Xác nhận mật khẩu <span class="text-danger">*</span></span>
+                        </label>
+                        <div class="input-group sam-login-input-group">
+                            <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+                            <input type="password" id="confirmPassword" th:field="*{confirmPassword}"
+                                   class="form-control border-end-0"
+                                   th:classappend="${#fields.hasErrors('confirmPassword')} ? ' is-invalid'"
+                                   placeholder="Nhập lại mật khẩu"
+                                   minlength="6" required autocomplete="new-password">
+                            <button class="btn btn-outline-secondary border-start-0 bg-white toggle-pw-btn"
+                                    type="button" data-target="confirmPassword"
+                                    aria-label="Hiện hoặc ẩn mật khẩu xác nhận" style="border-color: #cbd5e1;">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                            <div class="invalid-feedback" th:errors="*{confirmPassword}"></div>
+                        </div>
+                        <div id="pwMatchHint" class="form-text d-none" style="font-size: 0.76rem;"></div>
+                    </div>
+                </div>
+
+                <!-- Hàng 5: Chính sách & Điều khoản Checkbox -->
+                <div class="sam-policy-box mb-3" id="policyBox">
+                    <div class="d-flex align-items-start gap-2">
+                        <input class="form-check-input m-0" type="checkbox" id="agreePolicy" th:field="*{agreePolicy}"
+                               th:classappend="${#fields.hasErrors('agreePolicy')} ? ' is-invalid'">
+                        <label class="form-check-label text-dark" for="agreePolicy" style="font-size: 0.84rem; cursor: pointer; line-height: 1.5;">
+                            Tôi cam kết tuân thủ
+                            <a href="#" class="fw-semibold text-primary text-decoration-none"
+                               data-bs-toggle="modal" data-bs-target="#policyModal">
+                                Chính sách &amp; Điều khoản sử dụng hệ thống
+                            </a>
+                            quản lý cơ sở vật chất nhà trường.
+                        </label>
+                    </div>
+                    <div class="invalid-feedback d-block mt-1" th:if="${#fields.hasErrors('agreePolicy')}"
+                         th:errors="*{agreePolicy}"></div>
+                </div>
+
+                <!-- Submit Button (disabled until agreePolicy is checked) -->
+                <button type="submit" id="registerSubmitBtn" class="btn sam-btn-register w-100" disabled>
+                    <i class="bi bi-person-plus-fill me-1"></i>Đăng ký tài khoản
+                </button>
+            </form>
+
+            <div class="mt-4 pt-3 border-top text-center">
+                <span class="small text-muted">Đã có tài khoản?</span>
+                <a th:href="@{/login}" class="small fw-semibold text-primary text-decoration-none ms-1">
+                    Đăng nhập ngay <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Modal: Chính sách & Điều khoản hệ thống -->
+<div class="modal fade" id="policyModal" tabindex="-1" aria-labelledby="policyModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="policyModalLabel">
+                    <i class="bi bi-shield-check text-primary me-2"></i>Chính sách &amp; Điều khoản sử dụng
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body small text-secondary" style="line-height: 1.65;">
+                <p class="text-dark fw-semibold mb-2">
+                    Quy định sử dụng Hệ thống Quản lý Cơ sở vật chất — <span th:text="${schoolName ?: 'Nhà trường'}">Trường THCS Nguyễn Văn Linh</span>:
+                </p>
+                <ol class="ps-3 mb-0 d-flex flex-column gap-2">
+                    <li><strong>Tính chính xác của thông tin:</strong> Giáo viên cam kết đăng ký đúng họ tên, điểm trường, môn giảng dạy và email cá nhân đang hoạt động để nhận thông báo từ Tổ Thiết bị và Ban Giám hiệu.</li>
+                    <li><strong>Bảo mật tài khoản:</strong> Không chia sẻ mật khẩu cho người khác; chịu trách nhiệm đối với mọi giao dịch mượn trả, gia hạn và báo hỏng thực hiện trên tài khoản của mình.</li>
+                    <li><strong>Trách nhiệm mượn trả &amp; bảo quản thiết bị:</strong> Kiểm tra tình trạng thiết bị khi nhận bàn giao bằng mã QR, sử dụng đúng mục đích giảng dạy, hoàn trả đúng hạn hoặc gửi yêu cầu gia hạn kịp thời.</li>
+                    <li><strong>Báo cáo hư hỏng trung thực:</strong> Khi thiết bị phát sinh sự cố hoặc hư hỏng trong quá trình sử dụng, thông báo ngay trên hệ thống để Tổ Thiết bị phối hợp lập biên bản và xử lý kịp thời.</li>
+                    <li><strong>Lưu trữ nhật ký &amp; dữ liệu:</strong> Mọi thao tác trên hệ thống đều được ghi nhận vào nhật ký kiểm toán phục vụ công tác quản lý tài sản công minh bạch của nhà trường.</li>
+                </ol>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-primary btn-sm" id="acceptPolicyFromModalBtn" data-bs-dismiss="modal">
+                    <i class="bi bi-check2-circle me-1"></i>Tôi đã đọc &amp; đồng ý
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+        crossorigin="anonymous"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('samRegisterForm');
+    const agreeCheckbox = document.getElementById('agreePolicy');
+    const policyBox = document.getElementById('policyBox');
+    const submitBtn = document.getElementById('registerSubmitBtn');
+    const acceptModalBtn = document.getElementById('acceptPolicyFromModalBtn');
+    const passInput = document.getElementById('password');
+    const confirmInput = document.getElementById('confirmPassword');
+    const pwMatchHint = document.getElementById('pwMatchHint');
+
+    function syncSubmitButtonState() {
+        if (!agreeCheckbox || !submitBtn) return;
+        const checked = agreeCheckbox.checked;
+        submitBtn.disabled = !checked;
+        submitBtn.classList.toggle('is-enabled', checked);
+        if (policyBox) {
+            policyBox.classList.toggle('is-checked', checked);
+        }
+    }
+
+    function checkPasswordMatch() {
+        if (!passInput || !confirmInput || !pwMatchHint) return;
+        const p1 = passInput.value;
+        const p2 = confirmInput.value;
+        if (!p2) {
+            pwMatchHint.classList.add('d-none');
+            confirmInput.setCustomValidity('');
+            return;
+        }
+        pwMatchHint.classList.remove('d-none');
+        if (p1 === p2) {
+            pwMatchHint.className = 'form-text text-success';
+            pwMatchHint.innerHTML = '<i class="bi bi-check-circle me-1"></i>Mật khẩu xác nhận khớp.';
+            confirmInput.setCustomValidity('');
+        } else {
+            pwMatchHint.className = 'form-text text-danger';
+            pwMatchHint.innerHTML = '<i class="bi bi-exclamation-circle me-1"></i>Mật khẩu xác nhận chưa khớp.';
+            confirmInput.setCustomValidity('Mật khẩu xác nhận không khớp.');
+        }
+    }
+
+    // Initialize button disabled/enabled state immediately
+    syncSubmitButtonState();
+
+    if (agreeCheckbox) {
+        agreeCheckbox.addEventListener('change', syncSubmitButtonState);
+    }
+    if (acceptModalBtn && agreeCheckbox) {
+        acceptModalBtn.addEventListener('click', function () {
+            agreeCheckbox.checked = true;
+            syncSubmitButtonState();
+        });
+    }
+
+    if (passInput && confirmInput) {
+        passInput.addEventListener('input', checkPasswordMatch);
+        confirmInput.addEventListener('input', checkPasswordMatch);
+    }
+
+    document.querySelectorAll('.toggle-pw-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const targetId = btn.getAttribute('data-target');
+            const input = targetId ? document.getElementById(targetId) : null;
+            const icon = btn.querySelector('i');
+            if (!input || !icon) return;
+            const isPw = input.getAttribute('type') === 'password';
+            input.setAttribute('type', isPw ? 'text' : 'password');
+            icon.className = isPw ? 'bi bi-eye-slash' : 'bi bi-eye';
+        });
+    });
+
+    if (form && submitBtn) {
+        form.addEventListener('submit', function (event) {
+            checkPasswordMatch();
+            if (!agreeCheckbox || !agreeCheckbox.checked) {
+                event.preventDefault();
+                syncSubmitButtonState();
+                return;
+            }
+            if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
+                event.preventDefault();
+                form.classList.add('was-validated');
+                return;
+            }
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Đang tạo tài khoản...';
+        });
+    }
+});
+</script>
+</body>
+</html>

@@ -156,38 +156,51 @@
     </div>
 
     <!-- Teacher Extension Request Modal -->
-    <div class="modal fade" id="extendRequestModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog">
+    <div class="modal fade sam-modal-form" id="extendRequestModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <form id="extendRequestForm" th:action="@{/loans/0/extend-request}" method="post">
                     <div class="modal-header">
-                        <h5 class="modal-title fw-bold">
-                            <i class="bi bi-calendar-plus me-2 text-primary"></i>Gửi yêu cầu gia hạn
-                        </h5>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="sam-section-badge"><i class="bi bi-calendar-plus"></i></span>
+                            <div>
+                                <h5 class="modal-title fw-bold fs-6 mb-0">Gửi yêu cầu gia hạn</h5>
+                                <div class="text-muted" style="font-size: 0.76rem;">Chuyển Tổ Thiết bị xem xét gia hạn thời gian mượn</div>
+                            </div>
+                        </div>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                     </div>
                     <div class="modal-body">
-                        <div class="alert alert-light border small mb-3">
-                            <div class="fw-semibold" id="extendModalAssetLabel">Thiết bị</div>
-                            <div class="text-muted">Hạn trả hiện tại: <strong id="extendModalDueDate"></strong></div>
+                        <div class="rounded-3 border bg-light p-3 small mb-3">
+                            <div class="fw-semibold text-dark" id="extendModalAssetLabel">Thiết bị</div>
+                            <div class="text-muted mt-1">Hạn trả hiện tại: <strong class="text-primary" id="extendModalDueDate"></strong></div>
                         </div>
                         <div class="mb-3">
-                            <label for="requestedDays" class="form-label small fw-semibold">Số ngày muốn gia hạn thêm</label>
-                            <select id="requestedDays" name="requestedDays" class="form-select" required>
-                                <option th:each="d : ${#numbers.sequence(1, maxExtensionDays)}"
-                                        th:value="${d}" th:text="${d} + ' ngày'" th:selected="${d == 3}"></option>
-                            </select>
-                            <div class="form-text">Tối đa 7 ngày/lần, tối đa 2 lần gia hạn cho mỗi phiếu mượn.</div>
+                            <label for="requestedDays" class="sam-field-label">
+                                <span>Số ngày muốn gia hạn thêm <span class="sam-req">*</span></span>
+                            </label>
+                            <div class="input-group sam-input-group">
+                                <span class="input-group-text"><i class="bi bi-clock"></i></span>
+                                <select id="requestedDays" name="requestedDays" class="form-select" required>
+                                    <option th:each="d : ${#numbers.sequence(1, maxExtensionDays)}"
+                                            th:value="${d}" th:text="${d} + ' ngày'" th:selected="${d == 3}"></option>
+                                </select>
+                            </div>
+                            <div class="sam-field-hint">Tối đa 7 ngày/lần, tối đa 2 lần gia hạn cho mỗi phiếu mượn.</div>
                         </div>
                         <div class="mb-0">
-                            <label for="extendReason" class="form-label small fw-semibold">Lý do gia hạn</label>
+                            <label for="extendReason" class="sam-field-label">
+                                <span>Lý do gia hạn <span class="sam-req">*</span></span>
+                            </label>
                             <textarea id="extendReason" name="reason" rows="3" class="form-control"
-                                      placeholder="Nêu rõ lý do cần gia hạn thêm thời gian sử dụng..." required></textarea>
+                                      placeholder="Nêu rõ lý do cần gia hạn thêm thời gian sử dụng cho tiết dạy..." required></textarea>
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
-                        <button type="submit" class="btn btn-primary">Gửi yêu cầu duyệt</button>
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy bỏ</button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-send"></i>Gửi yêu cầu duyệt
+                        </button>
                     </div>
                 </form>
             </div>

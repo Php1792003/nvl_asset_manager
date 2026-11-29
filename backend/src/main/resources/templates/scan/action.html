@@ -10,21 +10,21 @@
 </head>
 <body>
 <div layout:fragment="content">
-    <div class="mx-auto" style="max-width: 680px;">
+    <div class="sam-form-shell-sm">
         <!-- Top Back Navigation -->
         <div class="d-flex justify-content-between align-items-center mb-3">
             <a th:href="@{/scan}" class="btn btn-outline-secondary btn-sm">
-                <i class="bi bi-qr-code-scan me-1"></i>Quét mã khác
+                <i class="bi bi-qr-code-scan"></i>Quét mã khác
             </a>
             <a th:href="@{/assets/{id}(id=${asset.id})}" class="btn btn-outline-primary btn-sm">
-                <i class="bi bi-info-circle me-1"></i>Hồ sơ chi tiết
+                <i class="bi bi-info-circle"></i>Hồ sơ chi tiết
             </a>
         </div>
 
         <!-- Asset Summary Card -->
-        <div class="card mb-3">
-            <div class="card-body">
-                <div class="d-flex gap-3 align-items-start">
+        <div class="sam-form-card mb-3">
+            <div class="sam-form-section" style="padding: 1.2rem 1.35rem;">
+                <div class="d-flex gap-3 align-items-center">
                     <img th:if="${asset.imageUrl != null}" th:src="${asset.imageUrl}"
                          alt="Ảnh thiết bị" class="rounded-3 border flex-shrink-0"
                          style="width: 78px; height: 78px; object-fit: cover;">
@@ -61,11 +61,16 @@
         <th:block sec:authorize="hasAnyRole('MANAGER','ADMIN')">
 
             <!-- CASE 1: AVAILABLE -> Issue Loan -->
-            <div th:if="${asset.status.name() == 'AVAILABLE'}" class="card mb-3 border-success">
-                <div class="card-header bg-success-subtle text-success-emphasis fw-bold">
-                    <i class="bi bi-box-arrow-up-right me-2"></i>Thiết bị sẵn sàng — Cấp phát cho mượn
-                </div>
-                <div class="card-body">
+            <div th:if="${asset.status.name() == 'AVAILABLE'}" class="sam-form-card mb-3">
+                <div class="sam-form-section">
+                    <div class="sam-form-section-head">
+                        <span class="sam-section-badge tone-success"><i class="bi bi-box-arrow-up-right"></i></span>
+                        <div>
+                            <h2 class="sam-section-title">Thiết bị sẵn sàng — Cấp phát cho mượn</h2>
+                            <p class="sam-section-desc">Điền người nhận và thời hạn để hoàn tất bàn giao trực tiếp qua mã QR.</p>
+                        </div>
+                    </div>
+
                     <div th:if="${!asset.category.loanable}" class="alert alert-warning mb-0 small">
                         <i class="bi bi-info-circle me-1"></i>
                         Loại thiết bị <strong th:text="${asset.category.name}"></strong> không thuộc danh mục cho mượn.
@@ -81,52 +86,70 @@
                         <input type="hidden" name="redirectToScan" th:value="${asset.qrToken}">
 
                         <!-- Borrower Autocomplete -->
-                        <div class="mb-3 position-relative" data-borrower-autocomplete>
-                            <label for="scanBorrowerSearch" class="form-label fw-semibold small">
-                                Người nhận thiết bị <span class="text-danger">*</span>
+                        <div class="mb-3" data-borrower-autocomplete>
+                            <label for="scanBorrowerSearch" class="sam-field-label">
+                                <span>Người nhận thiết bị <span class="sam-req">*</span></span>
                             </label>
-                            <input type="text" id="scanBorrowerSearch" data-borrower-search
-                                   class="form-control form-control-lg"
-                                   placeholder="Gõ tên giáo viên hoặc tên tổ..." autocomplete="off" required>
-                            <input type="hidden" th:field="*{borrowerId}" data-borrower-id>
-                            <div data-borrower-results
-                                 class="list-group position-absolute w-100 shadow d-none"
-                                 style="z-index: 1050; max-height: 240px; overflow-y: auto;"></div>
+                            <div class="position-relative">
+                                <div class="input-group sam-input-group">
+                                    <span class="input-group-text"><i class="bi bi-person-lines-fill"></i></span>
+                                    <input type="text" id="scanBorrowerSearch" data-borrower-search
+                                           class="form-control"
+                                           placeholder="Gõ tên giáo viên hoặc tên tổ chuyên môn..." autocomplete="off" required>
+                                </div>
+                                <input type="hidden" th:field="*{borrowerId}" data-borrower-id>
+                                <div data-borrower-results
+                                     class="list-group position-absolute w-100 d-none"
+                                     style="z-index: 1050; max-height: 240px; overflow-y: auto;"></div>
+                            </div>
                             <div data-borrower-warning class="alert alert-danger small py-2 mt-2 mb-0 d-none"></div>
-                            <div class="form-text" th:if="${blockIfOverdue}">
-                                Hệ thống đang bật quy tắc chặn cấp phát nếu người nhận có thiết bị quá hạn chưa trả.
+                            <div class="sam-field-hint" th:if="${blockIfOverdue}">
+                                <i class="bi bi-shield-exclamation me-1 text-primary"></i>
+                                Hệ thống tự động chặn cấp phát nếu người nhận có thiết bị quá hạn chưa trả.
                             </div>
                         </div>
 
                         <div class="row g-3 mb-3">
                             <div class="col-sm-6">
-                                <label for="scanDueDate" class="form-label fw-semibold small">
-                                    Ngày trả dự kiến <span class="text-danger">*</span>
+                                <label for="scanDueDate" class="sam-field-label">
+                                    <span>Ngày trả dự kiến <span class="sam-req">*</span></span>
                                 </label>
-                                <input type="date" id="scanDueDate" th:field="*{dueDate}"
-                                       th:attr="min=${minDueDate},max=${maxDueDate}"
-                                       class="form-control form-control-lg" required>
-                                <div class="form-text" th:text="'Mặc định ' + ${defaultLoanDays} + ' ngày (tối đa 90 ngày)'"></div>
+                                <div class="input-group sam-input-group">
+                                    <span class="input-group-text"><i class="bi bi-calendar-event"></i></span>
+                                    <input type="date" id="scanDueDate" th:field="*{dueDate}"
+                                           th:attr="min=${minDueDate},max=${maxDueDate}"
+                                           class="form-control" required>
+                                </div>
+                                <div class="sam-field-hint" th:text="'Mặc định ' + ${defaultLoanDays} + ' ngày (tối đa 90 ngày)'"></div>
                             </div>
                             <div class="col-sm-6">
-                                <label for="scanConditionIssue" class="form-label fw-semibold small">
-                                    Tình trạng lúc giao <span class="text-danger">*</span>
+                                <label for="scanConditionIssue" class="sam-field-label">
+                                    <span>Tình trạng lúc giao <span class="sam-req">*</span></span>
                                 </label>
-                                <select id="scanConditionIssue" th:field="*{conditionOnIssue}" class="form-select form-select-lg">
-                                    <option th:each="cd : ${conditions}" th:value="${cd}" th:text="${cd.label}"></option>
-                                </select>
+                                <div class="input-group sam-input-group">
+                                    <span class="input-group-text"><i class="bi bi-clipboard-check"></i></span>
+                                    <select id="scanConditionIssue" th:field="*{conditionOnIssue}" class="form-select">
+                                        <option th:each="cd : ${conditions}" th:value="${cd}" th:text="${cd.label}"></option>
+                                    </select>
+                                </div>
                             </div>
                         </div>
 
-                        <div class="mb-3">
-                            <label for="scanPurpose" class="form-label fw-semibold small">Mục đích sử dụng</label>
-                            <input type="text" id="scanPurpose" th:field="*{purpose}" class="form-control"
-                                   placeholder="Ví dụ: Dạy học lớp 11A2, thao giảng...">
+                        <div class="mb-4">
+                            <label for="scanPurpose" class="sam-field-label">
+                                <span>Mục đích sử dụng</span>
+                                <span class="sam-optional">Tùy chọn</span>
+                            </label>
+                            <div class="input-group sam-input-group">
+                                <span class="input-group-text"><i class="bi bi-card-text"></i></span>
+                                <input type="text" id="scanPurpose" th:field="*{purpose}" class="form-control"
+                                       placeholder="Ví dụ: Dạy học lớp 9/1, tiết thực hành, thao giảng...">
+                            </div>
                         </div>
 
                         <div class="d-grid">
                             <button type="submit" class="btn btn-success scan-action-btn">
-                                <i class="bi bi-check2-circle me-2"></i>Xác nhận cấp phát
+                                <i class="bi bi-check2-circle"></i>Xác nhận cấp phát
                             </button>
                         </div>
                     </form>
@@ -144,7 +167,7 @@
                         </span>
                         <a th:href="@{/loans/{id}/slip.pdf(id=${activeLoan.id})}" target="_blank"
                            class="btn btn-sm btn-light">
-                            <i class="bi bi-file-earmark-pdf me-1"></i>Phiếu PDF
+                            <i class="bi bi-file-earmark-pdf"></i>Phiếu PDF
                         </a>
                     </div>
                     <div class="card-body small">
@@ -182,11 +205,16 @@
                 </div>
 
                 <!-- Return Form -->
-                <div class="card mb-3">
-                    <div class="card-header fw-bold">
-                        <i class="bi bi-box-arrow-in-left me-2 text-primary"></i>Nhận trả thiết bị
-                    </div>
-                    <div class="card-body">
+                <div class="sam-form-card mb-3">
+                    <div class="sam-form-section">
+                        <div class="sam-form-section-head">
+                            <span class="sam-section-badge"><i class="bi bi-box-arrow-in-left"></i></span>
+                            <div>
+                                <h2 class="sam-section-title">Nhận trả thiết bị</h2>
+                                <p class="sam-section-desc">Kiểm tra hiện trạng thực tế và xác nhận thu hồi vào kho quản lý.</p>
+                            </div>
+                        </div>
+
                         <form id="scanReturnForm"
                               th:action="@{/loans/{id}/return(id=${activeLoan.id})}" th:object="${returnForm}"
                               method="post" enctype="multipart/form-data"
@@ -199,14 +227,17 @@
                             <input type="hidden" id="returnAiConfidence" th:field="*{aiConfidence}">
 
                             <div class="mb-3">
-                                <label for="conditionOnReturn" class="form-label fw-semibold small">
-                                    Tình trạng lúc trả <span class="text-danger">*</span>
+                                <label for="conditionOnReturn" class="sam-field-label">
+                                    <span>Tình trạng lúc trả <span class="sam-req">*</span></span>
                                 </label>
-                                <select id="conditionOnReturn" th:field="*{conditionOnReturn}"
-                                        class="form-select form-select-lg" required>
-                                    <option th:each="cd : ${conditions}" th:value="${cd}" th:text="${cd.label}"></option>
-                                </select>
-                                <div class="form-text">
+                                <div class="input-group sam-input-group">
+                                    <span class="input-group-text"><i class="bi bi-heart-pulse"></i></span>
+                                    <select id="conditionOnReturn" th:field="*{conditionOnReturn}"
+                                            class="form-select" required>
+                                        <option th:each="cd : ${conditions}" th:value="${cd}" th:text="${cd.label}"></option>
+                                    </select>
+                                </div>
+                                <div class="sam-field-hint">
                                     Nếu chọn <strong class="text-danger">Hư hỏng</strong>, hệ thống sẽ khóa thiết bị ở trạng thái <strong>Hỏng</strong>, mở phiếu báo hỏng và hiện khung chọn phương án xử lý bên dưới.
                                 </div>
                             </div>
@@ -232,30 +263,28 @@
 
                                 <div class="row g-2 mb-3">
                                     <div class="col-sm-6">
-                                        <label for="damageSeverity" class="form-label fw-semibold small mb-1">
-                                            Mức độ hư hỏng <span class="text-danger">*</span>
+                                        <label for="damageSeverity" class="sam-field-label">
+                                            <span>Mức độ hư hỏng <span class="sam-req">*</span></span>
                                         </label>
-                                        <select id="damageSeverity" th:field="*{damageSeverity}" class="form-select form-select-sm">
+                                        <select id="damageSeverity" th:field="*{damageSeverity}" class="form-select">
                                             <option th:each="sv : ${damageSeverities}" th:value="${sv}" th:text="${sv.label}"></option>
                                         </select>
                                     </div>
                                     <div class="col-sm-6">
-                                        <label for="damageCause" class="form-label fw-semibold small mb-1">
-                                            Nguyên nhân sơ bộ <span class="text-danger">*</span>
+                                        <label for="damageCause" class="sam-field-label">
+                                            <span>Nguyên nhân sơ bộ <span class="sam-req">*</span></span>
                                         </label>
-                                        <select id="damageCause" th:field="*{damageCause}" class="form-select form-select-sm">
+                                        <select id="damageCause" th:field="*{damageCause}" class="form-select">
                                             <option th:each="cs : ${damageCauses}" th:value="${cs}" th:text="${cs.label}"></option>
                                         </select>
                                     </div>
                                 </div>
 
                                 <div class="mb-2">
-                                    <label class="form-label fw-semibold small mb-2">Hướng xử lý tiếp theo</label>
+                                    <label class="sam-field-label mb-2">Hướng xử lý tiếp theo</label>
                                     <div class="d-flex flex-column gap-2">
-                                        <label th:each="act, stat : ${damagedActions}"
-                                               class="border rounded-3 p-2 px-3 bg-white d-flex align-items-start gap-2 cursor-pointer"
-                                               style="cursor: pointer;">
-                                            <input class="form-check-input mt-1 flex-shrink-0" type="radio"
+                                        <label th:each="act, stat : ${damagedActions}" class="sam-choice-card">
+                                            <input class="form-check-input" type="radio"
                                                    th:field="*{damagedAction}" th:value="${act}" th:id="'damagedAct_' + ${stat.index}">
                                             <span class="small">
                                                 <strong class="d-block text-dark" th:text="${act.label}">Hướng xử lý</strong>
@@ -272,25 +301,42 @@
                             </div>
 
                             <div class="mb-3">
-                                <label for="returnNote" class="form-label fw-semibold small">
-                                    <span id="returnNoteLabelText">Ghi chú khi nhận trả</span>
-                                    <span id="returnNoteReqMark" class="text-danger d-none">*</span>
+                                <label for="returnNote" class="sam-field-label">
+                                    <span>
+                                        <span id="returnNoteLabelText">Ghi chú khi nhận trả</span>
+                                        <span id="returnNoteReqMark" class="sam-req d-none">*</span>
+                                    </span>
                                 </label>
                                 <textarea id="returnNote" th:field="*{returnNote}" rows="3" class="form-control"
                                           placeholder="Mô tả phụ kiện, trầy xước hoặc lỗi phát sinh (nếu có)..."></textarea>
                             </div>
 
-                            <div class="mb-3">
-                                <label for="returnImageFile" class="form-label fw-semibold small">
-                                    Ảnh chụp hiện trạng lúc trả <span id="returnImageHint" class="text-muted fw-normal">(tùy chọn, tối đa 5MB)</span>
+                            <div class="mb-4">
+                                <label for="returnImageFile" class="sam-field-label">
+                                    <span>Ảnh chụp hiện trạng lúc trả</span>
+                                    <span id="returnImageHint" class="sam-optional">(tùy chọn, tối đa 5MB)</span>
                                 </label>
-                                <input type="file" id="returnImageFile" name="returnImageFile"
-                                       accept=".jpg,.jpeg,.png,.webp,image/*" capture="environment" class="form-control">
+                                <label class="sam-dropzone mb-0" for="returnImageFile">
+                                    <input type="file" id="returnImageFile" name="returnImageFile"
+                                           accept=".jpg,.jpeg,.png,.webp,image/*" capture="environment" class="sam-dropzone-input">
+                                    <div class="sam-dropzone-icon">
+                                        <i class="bi bi-camera"></i>
+                                    </div>
+                                    <div class="sam-dropzone-body">
+                                        <div class="sam-dropzone-title">Chụp ảnh trực tiếp hoặc chọn ảnh từ máy</div>
+                                        <p class="sam-dropzone-sub">Hỗ trợ JPG, PNG, WEBP để lưu bằng chứng thu hồi</p>
+                                        <span class="sam-dropzone-filebadge">
+                                            <i class="bi bi-check-circle-fill"></i>
+                                            <span class="sam-dropzone-filename"></span>
+                                        </span>
+                                    </div>
+                                    <img class="sam-dropzone-preview" alt="Xem trước ảnh nhận trả">
+                                </label>
 
                                 <!-- Optional AI image assessment suggestion (activated when AI image model is enabled) -->
                                 <div th:if="${aiImageEnabled}" class="mt-2">
                                     <button type="button" id="aiInspectImageBtn" class="btn btn-sm btn-outline-info">
-                                        <i class="bi bi-cpu me-1"></i>Phân tích ảnh bằng AI
+                                        <i class="bi bi-cpu"></i>Phân tích ảnh bằng AI
                                     </button>
                                     <div id="aiImageSuggestion" class="alert alert-info small py-2 mt-2 mb-0 d-none"></div>
                                 </div>
@@ -298,7 +344,7 @@
 
                             <div class="d-grid">
                                 <button type="submit" id="returnSubmitBtn" class="btn btn-primary scan-action-btn">
-                                    <i class="bi bi-check-circle me-2"></i>Xác nhận nhận trả
+                                    <i class="bi bi-check-circle"></i>Xác nhận nhận trả
                                 </button>
                             </div>
                         </form>
@@ -306,11 +352,16 @@
                 </div>
 
                 <!-- Direct Extension Card -->
-                <div class="card mb-3">
-                    <div class="card-header fw-bold">
-                        <i class="bi bi-calendar-plus me-2 text-info"></i>Gia hạn mượn
-                    </div>
-                    <div class="card-body">
+                <div class="sam-form-card mb-3">
+                    <div class="sam-form-section">
+                        <div class="sam-form-section-head mb-3">
+                            <span class="sam-section-badge tone-indigo"><i class="bi bi-calendar-plus"></i></span>
+                            <div>
+                                <h2 class="sam-section-title">Gia hạn mượn nhanh</h2>
+                                <p class="sam-section-desc">Kéo dài thời hạn trả ngay tại quầy nếu phiếu chưa quá hạn.</p>
+                            </div>
+                        </div>
+
                         <div th:if="${activeLoan.overdueDaysAt(today) > 0}" class="alert alert-warning small mb-0">
                             Phiếu mượn đã quá hạn nên không thể gia hạn. Vui lòng nhận trả thiết bị trước.
                         </div>
@@ -319,25 +370,25 @@
                             Phiếu mượn đã sử dụng tối đa <strong th:text="${maxExtensions}">2</strong> lần gia hạn.
                         </div>
                         <form th:if="${activeLoan.overdueDaysAt(today) == 0 and activeLoan.extendedCount < maxExtensions}"
-                              th:action="@{/loans/{id}/extend-direct(id=${activeLoan.id})}" method="post" class="row g-2 align-items-end"
+                              th:action="@{/loans/{id}/extend-direct(id=${activeLoan.id})}" method="post" class="row g-3 align-items-end"
                               data-confirm="Xác nhận gia hạn thêm thời gian mượn cho phiếu này?"
                               data-confirm-title="Xác nhận gia hạn mượn"
                               data-confirm-ok="Gia hạn ngay"
                               data-confirm-variant="primary">
                             <input type="hidden" name="redirectTo" th:value="'/scan/' + ${asset.qrToken}">
                             <div class="col-sm-4">
-                                <label for="extendDays" class="form-label small fw-semibold">Số ngày thêm</label>
+                                <label for="extendDays" class="sam-field-label">Số ngày thêm</label>
                                 <select id="extendDays" name="days" class="form-select">
                                     <option th:each="d : ${#numbers.sequence(1, maxExtensionDays)}"
                                             th:value="${d}" th:text="${d} + ' ngày'" th:selected="${d == 3}"></option>
                                 </select>
                             </div>
                             <div class="col-sm-5">
-                                <label for="extendNote" class="form-label small fw-semibold">Lý do</label>
+                                <label for="extendNote" class="sam-field-label">Lý do</label>
                                 <input type="text" id="extendNote" name="note" class="form-control" placeholder="Tùy chọn">
                             </div>
                             <div class="col-sm-3 d-grid">
-                                <button type="submit" class="btn btn-outline-primary">Gia hạn</button>
+                                <button type="submit" class="btn btn-outline-primary" style="min-height: 42px;">Gia hạn</button>
                             </div>
                         </form>
                     </div>
@@ -345,11 +396,16 @@
             </th:block>
 
             <!-- CASE 3: MAINTENANCE / BROKEN / RETIRED -> Quick Status Update -->
-            <div th:if="${asset.status.name() != 'AVAILABLE' and asset.status.name() != 'ON_LOAN'}" class="card mb-3">
-                <div class="card-header fw-bold">
-                    <i class="bi bi-tools me-2 text-warning"></i>Cập nhật trạng thái thiết bị
-                </div>
-                <div class="card-body">
+            <div th:if="${asset.status.name() != 'AVAILABLE' and asset.status.name() != 'ON_LOAN'}" class="sam-form-card mb-3">
+                <div class="sam-form-section">
+                    <div class="sam-form-section-head">
+                        <span class="sam-section-badge tone-warning"><i class="bi bi-tools"></i></span>
+                        <div>
+                            <h2 class="sam-section-title">Cập nhật trạng thái thiết bị</h2>
+                            <p class="sam-section-desc">Điều chỉnh nhanh tình trạng kỹ thuật sau khi kiểm tra hoặc bảo dưỡng.</p>
+                        </div>
+                    </div>
+
                     <form th:action="@{/scan/{token}/status(token=${asset.qrToken})}" method="post"
                           data-confirm="Xác nhận cập nhật trạng thái và tình trạng hiện tại của thiết bị này?"
                           data-confirm-title="Cập nhật trạng thái thiết bị"
@@ -357,30 +413,31 @@
                           data-confirm-variant="warning">
                         <div class="row g-3 mb-3">
                             <div class="col-sm-6">
-                                <label for="quickStatus" class="form-label small fw-semibold">Trạng thái mới</label>
-                                <select id="quickStatus" name="status" class="form-select form-select-lg">
+                                <label for="quickStatus" class="sam-field-label">Trạng thái mới</label>
+                                <select id="quickStatus" name="status" class="form-select">
                                     <option th:each="st : ${quickStatuses}" th:value="${st}" th:text="${st.label}"
                                             th:selected="${st == asset.status}"></option>
                                 </select>
                             </div>
                             <div class="col-sm-6">
-                                <label for="quickCondition" class="form-label small fw-semibold">Tình trạng</label>
-                                <select id="quickCondition" name="conditionLevel" class="form-select form-select-lg">
+                                <label for="quickCondition" class="sam-field-label">Tình trạng</label>
+                                <select id="quickCondition" name="conditionLevel" class="form-select">
                                     <option th:each="cd : ${conditions}" th:value="${cd}" th:text="${cd.label}"
                                             th:selected="${cd == asset.conditionLevel}"></option>
                                 </select>
                             </div>
                         </div>
-                        <div class="mb-3">
-                            <label for="quickNote" class="form-label small fw-semibold">Ghi chú cập nhật</label>
-                            <input type="text" id="quickNote" name="note" class="form-control" th:value="${asset.note}">
+                        <div class="mb-4">
+                            <label for="quickNote" class="sam-field-label">Ghi chú cập nhật</label>
+                            <input type="text" id="quickNote" name="note" class="form-control" th:value="${asset.note}"
+                                   placeholder="Ghi chú tình trạng thực tế...">
                         </div>
                         <div class="d-grid gap-2">
                             <button type="submit" class="btn btn-warning scan-action-btn">
-                                <i class="bi bi-save me-2"></i>Cập nhật trạng thái
+                                <i class="bi bi-save"></i>Cập nhật trạng thái
                             </button>
                             <a th:href="@{/maintenance(assetId=${asset.id})}" class="btn btn-outline-secondary">
-                                <i class="bi bi-wrench me-1"></i>Ghi nhận bảo trì / sửa chữa
+                                <i class="bi bi-wrench"></i>Ghi nhận bảo trì / sửa chữa
                             </a>
                         </div>
                     </form>
@@ -391,8 +448,8 @@
         <!-- ========================================================== -->
         <!-- TEACHER VIEW: Info + Report Damage                         -->
         <!-- ========================================================== -->
-        <div sec:authorize="hasRole('TEACHER')" class="card mb-3">
-            <div class="card-body">
+        <div sec:authorize="hasRole('TEACHER')" class="sam-form-card mb-3">
+            <div class="sam-form-section">
                 <div th:if="${activeLoan != null and activeLoan.borrower.id == currentUser.id}"
                      class="alert alert-primary small mb-3">
                     <i class="bi bi-check-circle me-1"></i>
@@ -402,7 +459,7 @@
                 </div>
                 <div class="d-grid gap-2">
                     <a th:href="@{/damage-reports/new(assetId=${asset.id})}" class="btn btn-danger scan-action-btn">
-                        <i class="bi bi-flag-fill me-2"></i>Báo hỏng thiết bị này
+                        <i class="bi bi-flag-fill"></i>Báo hỏng thiết bị này
                     </a>
                     <a th:href="@{/assets/{id}(id=${asset.id})}" class="btn btn-outline-secondary">
                         Xem đầy đủ thông tin &amp; lịch sử thiết bị

@@ -315,54 +315,84 @@
     </div>
 
     <!-- New Procurement Proposal Modal -->
-    <div class="modal fade" id="newProcurementModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog">
+    <div class="modal fade sam-modal-form" id="newProcurementModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
                 <form th:action="@{/procurement}" method="post">
                     <div class="modal-header">
-                        <h5 class="modal-title fw-bold">Tạo đề xuất mua sắm / bảo trì / thanh lý</h5>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="sam-section-badge tone-indigo"><i class="bi bi-clipboard2-check"></i></span>
+                            <div>
+                                <h5 class="modal-title fw-bold fs-6 mb-0">Tạo đề xuất mua sắm / bảo trì / thanh lý</h5>
+                                <div class="text-muted" style="font-size: 0.76rem;">Trình Ban giám hiệu xem xét và phê duyệt trực tuyến</div>
+                            </div>
+                        </div>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                     </div>
                     <div class="modal-body">
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label for="procType" class="form-label small fw-semibold">Loại đề xuất</label>
-                                <select id="procType" name="type" class="form-select">
-                                    <option th:each="t : ${procurementTypes}" th:value="${t}" th:text="${t.label}"></option>
-                                </select>
+                                <label for="procType" class="sam-field-label">Loại đề xuất</label>
+                                <div class="input-group sam-input-group">
+                                    <span class="input-group-text"><i class="bi bi-tags"></i></span>
+                                    <select id="procType" name="type" class="form-select">
+                                        <option th:each="t : ${procurementTypes}" th:value="${t}" th:text="${t.label}"></option>
+                                    </select>
+                                </div>
                             </div>
                             <div class="col-md-6">
-                                <label for="procCategory" class="form-label small fw-semibold">Loại thiết bị</label>
-                                <select id="procCategory" name="categoryId" class="form-select">
-                                    <option value="">-- Tùy chọn --</option>
-                                    <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"></option>
-                                </select>
+                                <label for="procCategory" class="sam-field-label">
+                                    <span>Loại thiết bị</span>
+                                    <span class="sam-optional">Tùy chọn</span>
+                                </label>
+                                <div class="input-group sam-input-group">
+                                    <span class="input-group-text"><i class="bi bi-grid"></i></span>
+                                    <select id="procCategory" name="categoryId" class="form-select">
+                                        <option value="">-- Tùy chọn --</option>
+                                        <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"></option>
+                                    </select>
+                                </div>
                             </div>
                             <div class="col-12">
-                                <label for="procTitle" class="form-label small fw-semibold">
-                                    Tiêu đề đề xuất <span class="text-danger">*</span>
+                                <label for="procTitle" class="sam-field-label">
+                                    <span>Tiêu đề đề xuất <span class="sam-req">*</span></span>
                                 </label>
-                                <input type="text" id="procTitle" name="title" class="form-control" required
-                                       placeholder="Ví dụ: Mua thay thế 2 máy chiếu hỏng">
+                                <div class="input-group sam-input-group">
+                                    <span class="input-group-text"><i class="bi bi-card-heading"></i></span>
+                                    <input type="text" id="procTitle" name="title" class="form-control" required
+                                           placeholder="Ví dụ: Mua thay thế 2 máy chiếu hỏng tại khu phòng học">
+                                </div>
                             </div>
                             <div class="col-md-4">
-                                <label for="procQty" class="form-label small fw-semibold">Số lượng</label>
-                                <input type="number" id="procQty" name="quantity" min="1" value="1" class="form-control" required>
+                                <label for="procQty" class="sam-field-label">Số lượng</label>
+                                <div class="input-group sam-input-group">
+                                    <span class="input-group-text"><i class="bi bi-hash"></i></span>
+                                    <input type="number" id="procQty" name="quantity" min="1" value="1" class="form-control" required>
+                                </div>
                             </div>
                             <div class="col-md-8">
-                                <label for="procCost" class="form-label small fw-semibold">Dự toán chi phí (VNĐ)</label>
-                                <input type="number" id="procCost" name="estimatedCost" min="0" step="100000" class="form-control">
+                                <label for="procCost" class="sam-field-label">Dự toán chi phí</label>
+                                <div class="input-group sam-input-group">
+                                    <input type="number" id="procCost" name="estimatedCost" min="0" step="100000" class="form-control"
+                                           placeholder="Nhập số tiền dự kiến">
+                                    <span class="input-group-text sam-unit-suffix">VNĐ</span>
+                                </div>
                             </div>
                             <div class="col-12">
-                                <label for="procReason" class="form-label small fw-semibold">Cơ sở / Lý do đề xuất</label>
+                                <label for="procReason" class="sam-field-label">
+                                    <span>Cơ sở / Lý do đề xuất</span>
+                                    <span class="sam-optional">Tùy chọn</span>
+                                </label>
                                 <textarea id="procReason" name="reason" rows="3" class="form-control"
-                                          placeholder="Nêu rõ thực trạng thiết bị và nhu cầu giảng dạy..."></textarea>
+                                          placeholder="Nêu rõ thực trạng thiết bị, mức độ ảnh hưởng và nhu cầu phục vụ giảng dạy..."></textarea>
                             </div>
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
-                        <button type="submit" class="btn btn-primary">Gửi Ban giám hiệu</button>
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy bỏ</button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-send"></i>Gửi Ban giám hiệu
+                        </button>
                     </div>
                 </form>
             </div>

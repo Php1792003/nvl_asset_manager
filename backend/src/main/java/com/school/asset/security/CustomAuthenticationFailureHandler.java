@@ -1,6 +1,9 @@
 // backend/src/main/java/com/school/asset/security/CustomAuthenticationFailureHandler.java
 package com.school.asset.security;
 
+import com.school.asset.entity.User;
+import com.school.asset.entity.enums.ApprovalStatus;
+import com.school.asset.repository.UserRepository;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -12,6 +15,9 @@ import org.springframework.security.web.authentication.AuthenticationFailureHand
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.Optional;
 
 /**
  * Records failed login attempts for rate limiting and redirects back to /login with a clear status parameter.
@@ -22,6 +28,7 @@ import java.io.IOException;
 public class CustomAuthenticationFailureHandler implements AuthenticationFailureHandler {
 
     private final LoginRateLimitService loginRateLimitService;
+    private final UserRepository userRepository;
 
     @Override
     public void onAuthenticationFailure(HttpServletRequest request,
@@ -32,7 +39,26 @@ public class CustomAuthenticationFailureHandler implements AuthenticationFailure
         String ctx = request.getContextPath();
 
         if (exception instanceof DisabledException) {
-            log.info("Disabled user login attempt: username='{}', IP={}", username, ip);
+            log.info("Inactive/unapproved user login attempt: identifier='{}', IP={}", username, ip);
+            Optional<User> matched = resolveUser(username);
+            if (matched.isPresent()) {
+                User user = matched.get();
+                if (!user.isEmailVerified() || user.getApprovalStatus() == ApprovalStatus.PENDING_EMAIL) {
+                    String encodedEmail = user.getEmail() != null
+                            ? URLEncoder.encode(user.getEmail(), StandardCharsets.UTF_8)
+                            : "";
+                    response.sendRedirect(ctx + "/login?unverified=true&email=" + encodedEmail);
+                    return;
+                }
+                if (user.getApprovalStatus() == ApprovalStatus.PENDING_APPROVAL) {
+                    response.sendRedirect(ctx + "/login?pendingApproval=true");
+                    return;
+                }
+                if (user.getApprovalStatus() == ApprovalStatus.REJECTED) {
+                    response.sendRedirect(ctx + "/login?rejected=true");
+                    return;
+                }
+            }
             response.sendRedirect(ctx + "/login?disabled=true");
             return;
         }
@@ -49,5 +75,14 @@ public class CustomAuthenticationFailureHandler implements AuthenticationFailure
         }
 
         response.sendRedirect(ctx + "/login?error=true");
+    }
+
+    private Optional<User> resolveUser(String identifier) {
+        if (identifier == null || identifier.isBlank()) {
+            return Optional.empty();
+        }
+        String key = identifier.trim();
+        return userRepository.findByUsernameIgnoreCase(key)
+                .or(() -> userRepository.findByEmailIgnoreCase(key));
     }
 }

@@ -9,88 +9,168 @@
 </head>
 <body>
 <div layout:fragment="content">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h1 class="h4 fw-bold mb-1">Hồ sơ &amp; Đổi mật khẩu</h1>
-            <p class="text-muted small mb-0">Thông tin tài khoản đang đăng nhập</p>
-        </div>
-    </div>
-
-    <div class="row g-4">
-        <div class="col-lg-5">
-            <div class="card h-100">
-                <div class="card-header">
-                    <i class="bi bi-person-badge me-2 text-primary"></i>Thông tin tài khoản
+    <div class="sam-form-shell">
+        <div class="sam-form-header">
+            <div class="sam-form-header-main">
+                <div class="sam-form-header-icon">
+                    <i class="bi bi-person-vcard"></i>
                 </div>
-                <div class="card-body">
-                    <dl class="row mb-0">
-                        <dt class="col-sm-4 text-muted small">Họ và tên</dt>
-                        <dd class="col-sm-8 fw-semibold" th:text="${userProfile.fullName}">Nguyễn Văn A</dd>
-
-                        <dt class="col-sm-4 text-muted small">Tên đăng nhập</dt>
-                        <dd class="col-sm-8"><code th:text="${userProfile.username}">username</code></dd>
-
-                        <dt class="col-sm-4 text-muted small">Vai trò</dt>
-                        <dd class="col-sm-8">
-                            <span class="badge"
-                                  th:classappend="'text-bg-' + ${userProfile.role.badgeClass}"
-                                  th:text="${userProfile.role.label}">Vai trò</span>
-                        </dd>
-
-                        <dt class="col-sm-4 text-muted small">Tổ / Phòng ban</dt>
-                        <dd class="col-sm-8"
-                            th:text="${userProfile.department != null ? userProfile.department.name : 'Chưa gán'}">-</dd>
-
-                        <dt class="col-sm-4 text-muted small">Email</dt>
-                        <dd class="col-sm-8" th:text="${userProfile.email ?: 'Chưa cập nhật'}">-</dd>
-
-                        <dt class="col-sm-4 text-muted small">Điện thoại</dt>
-                        <dd class="col-sm-8" th:text="${userProfile.phone ?: 'Chưa cập nhật'}">-</dd>
-
-                        <dt class="col-sm-4 text-muted small">Đăng nhập gần nhất</dt>
-                        <dd class="col-sm-8 mb-0"
-                            th:text="${userProfile.lastLoginAt != null ? #temporals.format(userProfile.lastLoginAt, 'dd/MM/yyyy HH:mm') : 'Lần đầu'}">-</dd>
-                    </dl>
+                <div>
+                    <h1 class="sam-form-title">Hồ sơ cá nhân &amp; Bảo mật</h1>
+                    <p class="sam-form-subtitle">Xem thông tin tài khoản công tác hiện tại và cập nhật mật khẩu đăng nhập.</p>
                 </div>
             </div>
         </div>
 
-        <div class="col-lg-7">
-            <div class="card h-100">
-                <div class="card-header">
-                    <i class="bi bi-shield-lock me-2 text-primary"></i>Đổi mật khẩu
+        <div class="row g-4 align-items-start">
+            <!-- Left: Profile Summary Card -->
+            <div class="col-lg-5">
+                <div class="sam-form-card">
+                    <div class="sam-profile-hero">
+                        <div class="sam-profile-avatar"
+                             th:text="${!#strings.isEmpty(userProfile.fullName) ? #strings.toUpperCase(#strings.substring(userProfile.fullName, 0, 1)) : 'U'}">U</div>
+                        <div class="min-w-0">
+                            <div class="fw-bold text-dark fs-6 text-truncate" th:text="${userProfile.fullName}">Nguyễn Văn A</div>
+                            <div class="small text-muted mb-1">
+                                <code class="text-primary bg-white px-2 py-0 rounded border" th:text="'@' + ${userProfile.username}">@username</code>
+                            </div>
+                            <span class="badge"
+                                  th:classappend="'text-bg-' + ${userProfile.role.badgeClass}"
+                                  th:text="${userProfile.role.label}">Vai trò</span>
+                        </div>
+                    </div>
+
+                    <div class="sam-form-section">
+                        <ul class="sam-profile-list">
+                            <li>
+                                <span class="sam-profile-list-label">
+                                    <i class="bi bi-diagram-3 text-primary"></i>Tổ / Phòng ban
+                                </span>
+                                <span class="sam-profile-list-val"
+                                      th:text="${userProfile.department != null ? userProfile.department.name : 'Chưa gán'}">-</span>
+                            </li>
+
+                            <li th:if="${userProfile.campus != null}">
+                                <span class="sam-profile-list-label">
+                                    <i class="bi bi-geo-alt text-primary"></i>Điểm trường
+                                </span>
+                                <span class="sam-profile-list-val" th:text="${userProfile.campus}">-</span>
+                            </li>
+
+                            <li th:if="${userProfile.teachingSubject != null}">
+                                <span class="sam-profile-list-label">
+                                    <i class="bi bi-book text-primary"></i>Môn giảng dạy
+                                </span>
+                                <span class="sam-profile-list-val" th:text="${userProfile.teachingSubject}">-</span>
+                            </li>
+
+                            <li>
+                                <span class="sam-profile-list-label">
+                                    <i class="bi bi-envelope text-primary"></i>Email
+                                </span>
+                                <span class="sam-profile-list-val" th:text="${userProfile.email ?: 'Chưa cập nhật'}">-</span>
+                            </li>
+
+                            <li>
+                                <span class="sam-profile-list-label">
+                                    <i class="bi bi-telephone text-primary"></i>Điện thoại
+                                </span>
+                                <span class="sam-profile-list-val" th:text="${userProfile.phone ?: 'Chưa cập nhật'}">-</span>
+                            </li>
+
+                            <li>
+                                <span class="sam-profile-list-label">
+                                    <i class="bi bi-clock-history text-primary"></i>Đăng nhập gần nhất
+                                </span>
+                                <span class="sam-profile-list-val"
+                                      th:text="${userProfile.lastLoginAt != null ? #temporals.format(userProfile.lastLoginAt, 'dd/MM/yyyy HH:mm') : 'Lần đầu'}">-</span>
+                            </li>
+                        </ul>
+                    </div>
                 </div>
-                <div class="card-body">
+            </div>
+
+            <!-- Right: Change Password Card -->
+            <div class="col-lg-7">
+                <div class="sam-form-card">
                     <form th:action="@{/profile/password}" th:object="${passwordForm}" method="post" novalidate
                           data-confirm="Bạn có chắc chắn muốn cập nhật mật khẩu mới cho tài khoản này?"
                           data-confirm-title="Xác nhận đổi mật khẩu"
                           data-confirm-ok="Cập nhật mật khẩu"
                           data-confirm-variant="primary">
-                        <div class="mb-3">
-                            <label for="currentPassword" class="form-label fw-semibold small">Mật khẩu hiện tại</label>
-                            <input type="password" id="currentPassword" th:field="*{currentPassword}"
-                                   class="form-control" th:classappend="${#fields.hasErrors('currentPassword')} ? ' is-invalid'">
-                            <div class="invalid-feedback" th:errors="*{currentPassword}"></div>
+
+                        <div class="sam-form-section">
+                            <div class="sam-form-section-head">
+                                <span class="sam-section-badge"><i class="bi bi-shield-lock"></i></span>
+                                <div>
+                                    <h2 class="sam-section-title">Đổi mật khẩu đăng nhập</h2>
+                                    <p class="sam-section-desc">Nên thay đổi mật khẩu định kỳ và không chia sẻ thông tin đăng nhập cho người khác.</p>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="currentPassword" class="sam-field-label">
+                                    <span>Mật khẩu hiện tại <span class="sam-req">*</span></span>
+                                </label>
+                                <div class="input-group sam-input-group">
+                                    <span class="input-group-text"><i class="bi bi-key"></i></span>
+                                    <input type="password" id="currentPassword" th:field="*{currentPassword}"
+                                           class="form-control" th:classappend="${#fields.hasErrors('currentPassword')} ? ' is-invalid'"
+                                           placeholder="Nhập mật khẩu đang sử dụng">
+                                    <button type="button" class="btn sam-pwd-toggle" data-toggle-password="#currentPassword" aria-label="Hiện mật khẩu">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                                <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('currentPassword')}" th:errors="*{currentPassword}"></div>
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="newPassword" class="sam-field-label">
+                                        <span>Mật khẩu mới <span class="sam-req">*</span></span>
+                                    </label>
+                                    <div class="input-group sam-input-group">
+                                        <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                                        <input type="password" id="newPassword" th:field="*{newPassword}"
+                                               class="form-control" th:classappend="${#fields.hasErrors('newPassword')} ? ' is-invalid'"
+                                               placeholder="Tối thiểu 6 ký tự">
+                                        <button type="button" class="btn sam-pwd-toggle" data-toggle-password="#newPassword" aria-label="Hiện mật khẩu">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                    </div>
+                                    <div class="sam-field-hint">Tối thiểu 6 ký tự.</div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('newPassword')}" th:errors="*{newPassword}"></div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label for="confirmPassword" class="sam-field-label">
+                                        <span>Xác nhận mật khẩu mới <span class="sam-req">*</span></span>
+                                    </label>
+                                    <div class="input-group sam-input-group">
+                                        <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+                                        <input type="password" id="confirmPassword" th:field="*{confirmPassword}"
+                                               class="form-control" th:classappend="${#fields.hasErrors('confirmPassword')} ? ' is-invalid'"
+                                               placeholder="Nhập lại mật khẩu mới">
+                                        <button type="button" class="btn sam-pwd-toggle" data-toggle-password="#confirmPassword" aria-label="Hiện mật khẩu">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                    </div>
+                                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}"></div>
+                                </div>
+                            </div>
                         </div>
 
-                        <div class="mb-3">
-                            <label for="newPassword" class="form-label fw-semibold small">Mật khẩu mới</label>
-                            <input type="password" id="newPassword" th:field="*{newPassword}"
-                                   class="form-control" th:classappend="${#fields.hasErrors('newPassword')} ? ' is-invalid'">
-                            <div class="form-text">Tối thiểu 6 ký tự.</div>
-                            <div class="invalid-feedback" th:errors="*{newPassword}"></div>
+                        <div class="sam-form-footer">
+                            <span class="sam-form-footer-note">
+                                <i class="bi bi-shield-check text-success"></i>
+                                Kết nối được bảo vệ an toàn.
+                            </span>
+                            <div class="sam-form-footer-actions">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check-lg"></i>Cập nhật mật khẩu
+                                </button>
+                            </div>
                         </div>
-
-                        <div class="mb-4">
-                            <label for="confirmPassword" class="form-label fw-semibold small">Xác nhận mật khẩu mới</label>
-                            <input type="password" id="confirmPassword" th:field="*{confirmPassword}"
-                                   class="form-control" th:classappend="${#fields.hasErrors('confirmPassword')} ? ' is-invalid'">
-                            <div class="invalid-feedback" th:errors="*{confirmPassword}"></div>
-                        </div>
-
-                        <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-check-lg me-1"></i>Cập nhật mật khẩu
-                        </button>
                     </form>
                 </div>
             </div>

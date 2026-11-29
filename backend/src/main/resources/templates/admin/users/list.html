@@ -19,30 +19,52 @@
         </a>
     </div>
 
+    <!-- Pending BGH Approval Alert Banner -->
+    <div th:if="${pendingApprovalCount != null and pendingApprovalCount > 0}"
+         class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4" role="alert">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-person-exclamation fs-5"></i>
+            <span>
+                Hiện có <strong th:text="${pendingApprovalCount}">0</strong> tài khoản giáo viên đã xác nhận email và đang <strong>chờ Ban Giám hiệu phê duyệt</strong>.
+            </span>
+        </div>
+        <a th:href="@{/admin/users(approvalStatus='PENDING_APPROVAL')}" class="btn btn-warning btn-sm fw-semibold">
+            <i class="bi bi-funnel me-1"></i>Xem danh sách chờ duyệt
+        </a>
+    </div>
+
     <!-- Search & Filters -->
     <div class="card mb-4">
         <div class="card-body">
             <form th:action="@{/admin/users}" method="get" class="row g-2 align-items-end">
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <label for="keyword" class="form-label small fw-semibold mb-1">Tìm kiếm</label>
                     <input type="text" id="keyword" name="keyword" th:value="${keyword}"
                            class="form-control form-control-sm"
-                           placeholder="Họ tên, tên đăng nhập, email, tổ...">
+                           placeholder="Họ tên, email, điểm trường, môn...">
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <label for="role" class="form-label small fw-semibold mb-1">Vai trò</label>
                     <select id="role" name="role" class="form-select form-select-sm">
-                        <option value="">-- Tất cả vai trò --</option>
+                        <option value="">-- Tất cả --</option>
                         <option th:each="r : ${roles}" th:value="${r}" th:text="${r.label}"
                                 th:selected="${r == selectedRole}"></option>
                     </select>
                 </div>
                 <div class="col-md-2">
-                    <label for="enabled" class="form-label small fw-semibold mb-1">Trạng thái</label>
+                    <label for="approvalStatus" class="form-label small fw-semibold mb-1">Phê duyệt BGH</label>
+                    <select id="approvalStatus" name="approvalStatus" class="form-select form-select-sm">
+                        <option value="">-- Tất cả --</option>
+                        <option th:each="st : ${approvalStatuses}" th:value="${st}" th:text="${st.label}"
+                                th:selected="${st == selectedApprovalStatus}"></option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label for="enabled" class="form-label small fw-semibold mb-1">Hoạt động</label>
                     <select id="enabled" name="enabled" class="form-select form-select-sm">
                         <option value="">-- Tất cả --</option>
                         <option value="true" th:selected="${selectedEnabled != null and selectedEnabled}">Hoạt động</option>
-                        <option value="false" th:selected="${selectedEnabled != null and !selectedEnabled}">Đã khóa</option>
+                        <option value="false" th:selected="${selectedEnabled != null and !selectedEnabled}">Chưa bật / Khóa</option>
                     </select>
                 </div>
                 <div class="col-md-3 d-flex gap-2">
@@ -64,7 +86,7 @@
                     <th>Tài khoản</th>
                     <th>Họ và tên</th>
                     <th>Tổ / Phòng ban</th>
-                    <th>Liên hệ</th>
+                    <th>Liên hệ &amp; Công tác</th>
                     <th>Vai trò</th>
                     <th>Trạng thái</th>
                     <th class="text-end">Thao tác</th>
@@ -74,13 +96,19 @@
                 <tr th:if="${usersPage.empty}">
                     <td colspan="7" class="text-center text-muted py-4">Không tìm thấy người dùng phù hợp.</td>
                 </tr>
-                <tr th:each="u : ${usersPage.content}">
+                <tr th:each="u : ${usersPage.content}"
+                    th:classappend="${u.approvalStatus != null and u.approvalStatus.name() == 'PENDING_APPROVAL'} ? ' table-warning' : ''">
                     <td><code th:text="${u.username}">username</code></td>
                     <td class="fw-semibold" th:text="${u.fullName}">Họ tên</td>
                     <td th:text="${u.department != null ? u.department.name : '-'}">-</td>
                     <td class="small">
                         <div th:if="${u.email != null}" th:text="${u.email}">email</div>
                         <div class="text-muted" th:if="${u.phone != null}" th:text="${u.phone}">phone</div>
+                        <div class="text-primary" th:if="${u.campus != null or u.teachingSubject != null}">
+                            <span th:if="${u.campus != null}" th:text="${u.campus}"></span>
+                            <span th:if="${u.campus != null and u.teachingSubject != null}"> · </span>
+                            <span th:if="${u.teachingSubject != null}" th:text="${u.teachingSubject}"></span>
+                        </div>
                     </td>
                     <td>
                         <span class="badge"
@@ -88,16 +116,45 @@
                               th:text="${u.role.label}">Role</span>
                     </td>
                     <td>
-                        <span th:if="${u.enabled}" class="badge text-bg-success">Hoạt động</span>
-                        <span th:if="${!u.enabled}" class="badge text-bg-secondary">Đã khóa</span>
+                        <th:block th:if="${u.approvalStatus != null and u.approvalStatus.name() == 'PENDING_EMAIL'}">
+                            <span class="badge text-bg-info"><i class="bi bi-envelope me-1"></i>Chờ xác nhận email</span>
+                        </th:block>
+                        <th:block th:if="${u.approvalStatus != null and u.approvalStatus.name() == 'PENDING_APPROVAL'}">
+                            <span class="badge text-bg-warning"><i class="bi bi-hourglass-split me-1"></i>Chờ BGH duyệt</span>
+                        </th:block>
+                        <th:block th:if="${u.approvalStatus != null and u.approvalStatus.name() == 'REJECTED'}">
+                            <span class="badge text-bg-danger"><i class="bi bi-x-circle me-1"></i>Đã từ chối</span>
+                        </th:block>
+                        <th:block th:if="${u.approvalStatus == null or u.approvalStatus.name() == 'APPROVED'}">
+                            <span th:if="${u.enabled}" class="badge text-bg-success">Hoạt động</span>
+                            <span th:if="${!u.enabled}" class="badge text-bg-secondary">Đã khóa</span>
+                        </th:block>
                     </td>
                     <td class="text-end text-nowrap">
                         <div class="d-inline-flex align-items-center gap-1">
+                            <!-- Approve / Reject buttons for PENDING_APPROVAL users -->
+                            <th:block th:if="${u.approvalStatus != null and u.approvalStatus.name() == 'PENDING_APPROVAL'}">
+                                <form th:action="@{/admin/users/{id}/approve(id=${u.id})}" method="post" class="d-inline m-0"
+                                      th:attr="data-confirm=${'Phê duyệt tài khoản của ' + u.fullName + ' (' + u.email + ')? Hệ thống sẽ kích hoạt tài khoản và gửi email thông báo ngay lập tức.'},data-confirm-title='Phê duyệt tài khoản giáo viên',data-confirm-ok='Phê duyệt & Gửi email',data-confirm-variant='success'">
+                                    <button type="submit" class="btn btn-sm btn-success fw-semibold" title="Phê duyệt tài khoản">
+                                        <i class="bi bi-check-lg me-1"></i>Duyệt
+                                    </button>
+                                </form>
+                                <form th:action="@{/admin/users/{id}/reject(id=${u.id})}" method="post" class="d-inline m-0"
+                                      th:attr="data-confirm=${'Từ chối yêu cầu đăng ký của ' + u.fullName + '? Hệ thống sẽ gửi email thông báo từ chối.'},data-confirm-title='Từ chối đăng ký tài khoản',data-confirm-ok='Từ chối',data-confirm-variant='danger'">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger btn-icon" title="Từ chối đăng ký">
+                                        <i class="bi bi-x-lg"></i>
+                                    </button>
+                                </form>
+                            </th:block>
+
                             <a th:href="@{/admin/users/{id}/edit(id=${u.id})}"
                                class="btn btn-sm btn-outline-primary btn-icon" title="Chỉnh sửa">
                                 <i class="bi bi-pencil"></i>
                             </a>
-                            <form th:action="@{/admin/users/{id}/toggle(id=${u.id})}" method="post" class="d-inline m-0"
+
+                            <form th:if="${u.approvalStatus == null or u.approvalStatus.name() == 'APPROVED'}"
+                                  th:action="@{/admin/users/{id}/toggle(id=${u.id})}" method="post" class="d-inline m-0"
                                   th:attr="data-confirm=${u.enabled ? 'Bạn có chắc muốn khóa tài khoản này? Người dùng sẽ không thể đăng nhập cho đến khi được mở khóa.' : 'Bạn có chắc muốn mở khóa tài khoản này để cho phép đăng nhập trở lại?'},data-confirm-title=${u.enabled ? 'Xác nhận khóa tài khoản' : 'Xác nhận mở khóa tài khoản'},data-confirm-ok=${u.enabled ? 'Khóa tài khoản' : 'Mở khóa'},data-confirm-variant=${u.enabled ? 'danger' : 'success'}">
                                 <button type="submit" class="btn btn-sm btn-icon"
                                         th:classappend="${u.enabled} ? 'btn-outline-danger' : 'btn-outline-success'"

@@ -83,10 +83,18 @@ def main():
     assert st == 200 and '"ok"' in ai_txt, f"AI health failed: {st} {ai_txt}"
     print(f"[OK] AI health:      {AI_BASE}/health -> {ai_txt}")
 
-    # 2. Public assets & login page
-    for path in ["/login", "/css/app.css", "/js/app.js", "/images/logo-icon-256.png", "/images/logo-mark.svg"]:
+    # 2. Public assets, login page (no demo accounts box) & register/verify pages
+    for path in ["/login", "/register", "/register/verify", "/css/app.css", "/js/app.js", "/images/logo-icon-256.png", "/images/logo-mark.svg"]:
         st, final_url, ct, raw = fetch(anon, f"{APP_BASE}{path}")
         assert st == 200 and len(raw) > 200, f"Public asset {path} failed: {st}"
+        if path == "/login":
+            login_html = raw.decode("utf-8", errors="ignore")
+            assert "demoAccounts" not in login_html, "Demo accounts box should be removed from /login"
+            assert "/register" in login_html, "Register link missing from /login"
+        if path == "/register":
+            reg_html = raw.decode("utf-8", errors="ignore")
+            assert 'id="username"' in reg_html and "Phân hiệu 2" in reg_html and "Khoa học tự nhiên" in reg_html, "Register catalogs/username missing"
+            assert 'id="registerSubmitBtn"' in reg_html and "disabled" in reg_html, "Submit button must start disabled"
         print(f"[OK] 200 {path} ({len(raw)} bytes, {ct})")
 
     # 3. Admin routes

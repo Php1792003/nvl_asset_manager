@@ -2,10 +2,12 @@
 package com.school.asset.controller;
 
 import com.school.asset.config.AppProperties;
+import com.school.asset.entity.enums.ApprovalStatus;
 import com.school.asset.entity.enums.ExtensionStatus;
 import com.school.asset.repository.LoanExtensionRequestRepository;
 import com.school.asset.repository.LoanRepository;
 import com.school.asset.repository.NotificationRepository;
+import com.school.asset.repository.UserRepository;
 import com.school.asset.security.CustomUserDetails;
 import com.school.asset.security.SecurityUtils;
 import com.school.asset.util.AppConstants;
@@ -31,6 +33,7 @@ public class GlobalModelAdvice {
     private final NotificationRepository notificationRepository;
     private final LoanRepository loanRepository;
     private final LoanExtensionRequestRepository extensionRequestRepository;
+    private final UserRepository userRepository;
 
     @ModelAttribute
     public void populateCommonAttributes(HttpServletRequest request, Model model) {
@@ -49,8 +52,9 @@ public class GlobalModelAdvice {
         model.addAttribute("recentNotifications", Collections.emptyList());
         model.addAttribute("overdueCount", 0L);
         model.addAttribute("pendingExtensionCount", 0L);
+        model.addAttribute("pendingApprovalUserCount", 0L);
 
-        if (user == null || uri.startsWith("/error") || "/login".equals(uri)) {
+        if (user == null || uri.startsWith("/error") || "/login".equals(uri) || uri.startsWith("/register")) {
             return;
         }
 
@@ -65,6 +69,10 @@ public class GlobalModelAdvice {
                         loanRepository.countByReturnedAtIsNullAndDueDateBefore(AppConstants.today()));
                 model.addAttribute("pendingExtensionCount",
                         extensionRequestRepository.countByStatus(ExtensionStatus.PENDING));
+            }
+            if (user.isAdmin()) {
+                model.addAttribute("pendingApprovalUserCount",
+                        userRepository.countByApprovalStatus(ApprovalStatus.PENDING_APPROVAL));
             }
         } catch (Exception ex) {
             log.warn("Could not load navbar counters for {}: {}", uri, ex.getMessage());

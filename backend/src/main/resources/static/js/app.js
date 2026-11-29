@@ -199,8 +199,117 @@
         });
     }
 
+    /**
+     * Enhances .sam-dropzone wrappers with selected filename badge, image preview, and drag-and-drop.
+     */
+    function initDropzones() {
+        document.querySelectorAll('.sam-dropzone').forEach(function (zone) {
+            const input = zone.querySelector('input[type="file"]');
+            if (!input) return;
+
+            const badge = zone.querySelector('.sam-dropzone-filebadge');
+            const badgeText = zone.querySelector('.sam-dropzone-filename');
+            const previewImg = zone.querySelector('.sam-dropzone-preview');
+            let currentObjectUrl = null;
+
+            function formatBytes(bytes) {
+                if (!bytes || bytes <= 0) return '';
+                if (bytes < 1024) return bytes + ' B';
+                if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+                return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+            }
+
+            function renderSelection() {
+                const file = input.files && input.files.length > 0 ? input.files[0] : null;
+                if (currentObjectUrl) {
+                    URL.revokeObjectURL(currentObjectUrl);
+                    currentObjectUrl = null;
+                }
+
+                if (!file) {
+                    zone.classList.remove('has-file');
+                    if (badgeText) badgeText.textContent = '';
+                    if (previewImg) {
+                        previewImg.classList.remove('is-visible');
+                        previewImg.removeAttribute('src');
+                    }
+                    return;
+                }
+
+                zone.classList.add('has-file');
+                const sizeText = formatBytes(file.size);
+                const label = sizeText ? file.name + ' (' + sizeText + ')' : file.name;
+                if (badgeText) {
+                    badgeText.textContent = label;
+                } else if (badge) {
+                    badge.textContent = label;
+                }
+
+                if (previewImg && file.type && file.type.startsWith('image/')) {
+                    currentObjectUrl = URL.createObjectURL(file);
+                    previewImg.src = currentObjectUrl;
+                    previewImg.classList.add('is-visible');
+                } else if (previewImg) {
+                    previewImg.classList.remove('is-visible');
+                    previewImg.removeAttribute('src');
+                }
+            }
+
+            input.addEventListener('change', renderSelection);
+
+            ['dragenter', 'dragover'].forEach(function (evtName) {
+                zone.addEventListener(evtName, function (e) {
+                    e.preventDefault();
+                    zone.classList.add('is-dragover');
+                });
+            });
+
+            ['dragleave', 'dragend'].forEach(function (evtName) {
+                zone.addEventListener(evtName, function () {
+                    zone.classList.remove('is-dragover');
+                });
+            });
+
+            zone.addEventListener('drop', function (e) {
+                e.preventDefault();
+                zone.classList.remove('is-dragover');
+                if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                    try {
+                        input.files = e.dataTransfer.files;
+                        input.dispatchEvent(new Event('change', { bubbles: true }));
+                    } catch (err) {
+                        renderSelection();
+                    }
+                }
+            });
+        });
+    }
+
+    /**
+     * Enables show/hide password eye toggles declared with [data-toggle-password="#inputId"].
+     */
+    function initPasswordToggles() {
+        document.querySelectorAll('[data-toggle-password]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const selector = btn.getAttribute('data-toggle-password');
+                const input = selector ? document.querySelector(selector) : null;
+                if (!input) return;
+
+                const isHidden = input.type === 'password';
+                input.type = isHidden ? 'text' : 'password';
+                const icon = btn.querySelector('i');
+                if (icon) {
+                    icon.className = isHidden ? 'bi bi-eye-slash' : 'bi bi-eye';
+                }
+                btn.setAttribute('aria-label', isHidden ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+            });
+        });
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         initConfirmModal();
+        initDropzones();
+        initPasswordToggles();
 
         // Auto-dismiss flash alerts with .alert-auto-dismiss after 5 seconds
         document.querySelectorAll('.alert-auto-dismiss').forEach(function (alertEl) {

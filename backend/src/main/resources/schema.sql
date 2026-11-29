@@ -52,20 +52,61 @@ CREATE TABLE dbo.categories (
 -- ---------------------------------------------------------------- users
 IF OBJECT_ID(N'dbo.users', N'U') IS NULL
 CREATE TABLE dbo.users (
-    id             BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT pk_users PRIMARY KEY,
-    username       VARCHAR(50)   NOT NULL CONSTRAINT uq_users_username UNIQUE,
-    password_hash  VARCHAR(100)  NOT NULL,
-    full_name      NVARCHAR(150) NOT NULL,
-    email          VARCHAR(150)  NULL,
-    phone          VARCHAR(20)   NULL,
-    department_id  BIGINT        NULL CONSTRAINT fk_users_department REFERENCES dbo.departments(id),
-    role           VARCHAR(20)   NOT NULL,
-    enabled        BIT           NOT NULL CONSTRAINT df_users_enabled DEFAULT 1,
-    last_login_at  DATETIME2     NULL,
-    created_at     DATETIME2     NOT NULL CONSTRAINT df_users_created DEFAULT CONVERT(DATETIME2, SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00')),
-    updated_at     DATETIME2     NOT NULL CONSTRAINT df_users_updated DEFAULT CONVERT(DATETIME2, SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00')),
-    CONSTRAINT ck_users_role CHECK (role IN ('ADMIN', 'MANAGER', 'TEACHER'))
+    id                            BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT pk_users PRIMARY KEY,
+    username                      VARCHAR(50)   NOT NULL CONSTRAINT uq_users_username UNIQUE,
+    password_hash                 VARCHAR(100)  NOT NULL,
+    full_name                     NVARCHAR(150) NOT NULL,
+    email                         VARCHAR(150)  NULL,
+    phone                         VARCHAR(20)   NULL,
+    campus                        NVARCHAR(100) NULL,
+    teaching_subject              NVARCHAR(150) NULL,
+    department_id                 BIGINT        NULL CONSTRAINT fk_users_department REFERENCES dbo.departments(id),
+    role                          VARCHAR(20)   NOT NULL,
+    enabled                       BIT           NOT NULL CONSTRAINT df_users_enabled DEFAULT 1,
+    email_verified                BIT           NOT NULL CONSTRAINT df_users_email_verified DEFAULT 1,
+    email_verification_code       VARCHAR(10)   NULL,
+    email_verification_expires_at DATETIME2     NULL,
+    email_verification_sent_at    DATETIME2     NULL,
+    approval_status               VARCHAR(20)   NOT NULL CONSTRAINT df_users_approval_status DEFAULT 'APPROVED',
+    approved_by_id                BIGINT        NULL CONSTRAINT fk_users_approved_by REFERENCES dbo.users(id),
+    approved_at                   DATETIME2     NULL,
+    last_login_at                 DATETIME2     NULL,
+    created_at                    DATETIME2     NOT NULL CONSTRAINT df_users_created DEFAULT CONVERT(DATETIME2, SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00')),
+    updated_at                    DATETIME2     NOT NULL CONSTRAINT df_users_updated DEFAULT CONVERT(DATETIME2, SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00')),
+    CONSTRAINT ck_users_role CHECK (role IN ('ADMIN', 'MANAGER', 'TEACHER')),
+    CONSTRAINT ck_users_approval_status CHECK (approval_status IN ('PENDING_EMAIL', 'PENDING_APPROVAL', 'APPROVED', 'REJECTED'))
 );
+
+-- Idempotent column upgrades for existing databases
+IF COL_LENGTH(N'dbo.users', N'campus') IS NULL
+ALTER TABLE dbo.users ADD campus NVARCHAR(100) NULL;
+
+IF COL_LENGTH(N'dbo.users', N'teaching_subject') IS NULL
+ALTER TABLE dbo.users ADD teaching_subject NVARCHAR(150) NULL;
+
+IF COL_LENGTH(N'dbo.users', N'email_verified') IS NULL
+ALTER TABLE dbo.users ADD email_verified BIT NOT NULL CONSTRAINT df_users_email_verified_mig DEFAULT 1;
+
+IF COL_LENGTH(N'dbo.users', N'email_verification_code') IS NULL
+ALTER TABLE dbo.users ADD email_verification_code VARCHAR(10) NULL;
+
+IF COL_LENGTH(N'dbo.users', N'email_verification_expires_at') IS NULL
+ALTER TABLE dbo.users ADD email_verification_expires_at DATETIME2 NULL;
+
+IF COL_LENGTH(N'dbo.users', N'email_verification_sent_at') IS NULL
+ALTER TABLE dbo.users ADD email_verification_sent_at DATETIME2 NULL;
+
+IF COL_LENGTH(N'dbo.users', N'approval_status') IS NULL
+ALTER TABLE dbo.users ADD approval_status VARCHAR(20) NOT NULL CONSTRAINT df_users_approval_status_mig DEFAULT 'APPROVED';
+
+IF COL_LENGTH(N'dbo.users', N'approved_by_id') IS NULL
+ALTER TABLE dbo.users ADD approved_by_id BIGINT NULL;
+
+IF COL_LENGTH(N'dbo.users', N'approved_at') IS NULL
+ALTER TABLE dbo.users ADD approved_at DATETIME2 NULL;
+
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'ck_users_approval_status')
+ALTER TABLE dbo.users ADD CONSTRAINT ck_users_approval_status CHECK (approval_status IN ('PENDING_EMAIL', 'PENDING_APPROVAL', 'APPROVED', 'REJECTED'));
 
 -- ---------------------------------------------------------------- code_sequences (asset_code / inventory code generator)
 IF OBJECT_ID(N'dbo.code_sequences', N'U') IS NULL

@@ -1,83 +1,157 @@
 <!-- backend/src/main/resources/templates/assets/import.html -->
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-    layout:decorate="~{layout/main}">
+      layout:decorate="~{layout/main}">
 
 <head>
     <title>Nhập thiết bị từ Excel</title>
 </head>
 
 <body>
-    <div layout:fragment="content">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-            <div>
-                <h1 class="h4 fw-bold mb-1">Nhập danh sách thiết bị từ Excel</h1>
-                <p class="text-muted small mb-0">Tải tệp mẫu chuẩn, điền dữ liệu và tải lên để tự động sinh mã thiết bị
-                    &amp; mã QR</p>
+<div layout:fragment="content">
+    <div class="sam-form-shell-xl">
+        <div class="sam-form-header">
+            <div class="sam-form-header-main">
+                <div class="sam-form-header-icon tone-success">
+                    <i class="bi bi-file-earmark-spreadsheet"></i>
+                </div>
+                <div>
+                    <h1 class="sam-form-title">Nhập danh sách thiết bị từ Excel</h1>
+                    <p class="sam-form-subtitle">Tải biểu mẫu chuẩn, điền thông tin hàng loạt và nhập lên hệ thống để tự động cấp mã QR.</p>
+                </div>
             </div>
-            <div class="d-flex gap-2">
+            <div class="d-flex flex-wrap gap-2">
                 <a th:href="@{/assets/import/template}" class="btn btn-outline-success btn-sm">
-                    <i class="bi bi-download me-1"></i>Tải tệp Excel mẫu
+                    <i class="bi bi-download"></i>Tải tệp Excel mẫu
                 </a>
                 <a th:href="@{/assets}" class="btn btn-outline-secondary btn-sm">
-                    <i class="bi bi-arrow-left me-1"></i>Danh sách thiết bị
+                    <i class="bi bi-arrow-left"></i>Danh sách thiết bị
                 </a>
             </div>
         </div>
 
-        <div class="row g-4">
-            <div class="col-lg-6">
-                <div class="card">
-                    <div class="card-header">
-                        <i class="bi bi-upload me-2 text-primary"></i>Tải lên tệp Excel (.xlsx / .xls)
-                    </div>
-                    <div class="card-body">
-                        <form th:action="@{/assets/import}" method="post" enctype="multipart/form-data"
-                            data-confirm="Tiến hành đọc tệp Excel và tạo hàng loạt thiết bị cùng mã QR tự động?"
-                            data-confirm-title="Xác nhận nhập dữ liệu Excel" data-confirm-ok="Bắt đầu nhập"
-                            data-confirm-variant="primary">
-                            <div class="mb-3">
-                                <label for="file" class="form-label fw-semibold small">Chọn tệp Excel</label>
-                                <input type="file" id="file" name="file" accept=".xlsx,.xls" class="form-control"
-                                    required>
-                                <div class="form-text">
-                                    Dòng 1 là tiêu đề cột. Dữ liệu bắt đầu từ dòng 2. Các dòng hợp lệ sẽ được lưu ngay,
-                                    dòng lỗi sẽ được liệt kê chi tiết.
+        <div class="row g-4 align-items-start">
+            <!-- Left: Upload Form Card -->
+            <div class="col-lg-7">
+                <div class="sam-form-card">
+                    <form th:action="@{/assets/import}" method="post" enctype="multipart/form-data"
+                          data-confirm="Tiến hành đọc tệp Excel và tạo hàng loạt thiết bị cùng mã QR tự động?"
+                          data-confirm-title="Xác nhận nhập dữ liệu Excel" data-confirm-ok="Bắt đầu nhập"
+                          data-confirm-variant="primary">
+
+                        <div class="sam-form-section">
+                            <div class="sam-form-section-head">
+                                <span class="sam-section-badge tone-success"><i class="bi bi-cloud-arrow-up"></i></span>
+                                <div>
+                                    <h2 class="sam-section-title">Quy trình nhập nhanh 3 bước</h2>
+                                    <p class="sam-section-desc">Hệ thống xử lý từng dòng độc lập: dòng hợp lệ được lưu ngay, dòng lỗi sẽ được báo rõ vị trí.</p>
                                 </div>
                             </div>
-                            <button type="submit" class="btn btn-primary">
-                                <i class="bi bi-file-earmark-arrow-up me-1"></i>Bắt đầu nhập dữ liệu
-                            </button>
-                        </form>
-                    </div>
+
+                            <div class="sam-steps-row">
+                                <div class="sam-step-item">
+                                    <span class="sam-step-num">1</span>
+                                    <div class="small">
+                                        <div class="fw-semibold text-dark">Tải biểu mẫu</div>
+                                        <div class="text-muted" style="font-size: 0.74rem;">Giữ nguyên dòng tiêu đề 1</div>
+                                    </div>
+                                </div>
+                                <div class="sam-step-item">
+                                    <span class="sam-step-num">2</span>
+                                    <div class="small">
+                                        <div class="fw-semibold text-dark">Điền danh sách</div>
+                                        <div class="text-muted" style="font-size: 0.74rem;">Bắt đầu nhập từ dòng 2</div>
+                                    </div>
+                                </div>
+                                <div class="sam-step-item">
+                                    <span class="sam-step-num">3</span>
+                                    <div class="small">
+                                        <div class="fw-semibold text-dark">Tải lên &amp; kiểm tra</div>
+                                        <div class="text-muted" style="font-size: 0.74rem;">Tự động sinh mã TB &amp; QR</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <label for="file" class="sam-field-label">
+                                <span>Tệp Excel nguồn <span class="sam-req">*</span></span>
+                                <span class="sam-optional">Định dạng .xlsx / .xls</span>
+                            </label>
+
+                            <label class="sam-dropzone sam-dropzone-lg tone-success mb-0" for="file">
+                                <input type="file" id="file" name="file" accept=".xlsx,.xls"
+                                       class="sam-dropzone-input" required>
+                                <div class="sam-dropzone-icon">
+                                    <i class="bi bi-file-earmark-excel"></i>
+                                </div>
+                                <div class="sam-dropzone-body">
+                                    <div class="sam-dropzone-title">Nhấn để chọn tệp hoặc kéo thả tệp Excel vào đây</div>
+                                    <p class="sam-dropzone-sub">Hỗ trợ tệp Microsoft Excel chuẩn <strong>.xlsx</strong> hoặc <strong>.xls</strong></p>
+                                    <span class="sam-dropzone-filebadge">
+                                        <i class="bi bi-check-circle-fill"></i>
+                                        <span class="sam-dropzone-filename"></span>
+                                    </span>
+                                </div>
+                            </label>
+                            <div class="sam-field-hint">
+                                <i class="bi bi-info-circle me-1 text-primary"></i>
+                                Ngày mua và hạn bảo hành sử dụng định dạng <code>dd/MM/yyyy</code> (ví dụ: <code>15/08/2025</code>).
+                            </div>
+                        </div>
+
+                        <div class="sam-form-footer">
+                            <a th:href="@{/assets/import/template}" class="btn btn-outline-success">
+                                <i class="bi bi-download"></i>Tải mẫu chuẩn
+                            </a>
+                            <div class="sam-form-footer-actions">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-file-earmark-arrow-up"></i>Bắt đầu nhập dữ liệu
+                                </button>
+                            </div>
+                        </div>
+                    </form>
                 </div>
             </div>
 
-            <div class="col-lg-6">
-                <div class="card h-100">
-                    <div class="card-header">
-                        <i class="bi bi-list-check me-2 text-success"></i>Danh mục hợp lệ trong hệ thống
-                    </div>
-                    <div class="card-body small">
-                        <div class="mb-3">
-                            <div class="fw-semibold mb-1">Loại thiết bị (bắt buộc nhập đúng tên):</div>
-                            <div class="d-flex flex-wrap gap-1">
-                                <span th:each="c : ${categories}" class="badge text-bg-light border text-dark"
-                                    th:text="${c.name}">Loại</span>
+            <!-- Right: Reference Dictionary -->
+            <div class="col-lg-5">
+                <div class="sam-form-card">
+                    <div class="sam-form-section">
+                        <div class="sam-form-section-head mb-3">
+                            <span class="sam-section-badge tone-indigo"><i class="bi bi-book"></i></span>
+                            <div>
+                                <h2 class="sam-section-title">Danh mục hợp lệ để đối chiếu</h2>
+                                <p class="sam-section-desc">Nhập khớp tên bên dưới để hệ thống tự động phân loại chuẩn xác.</p>
                             </div>
                         </div>
+
                         <div class="mb-3">
-                            <div class="fw-semibold mb-1">Vị trí (tùy chọn):</div>
-                            <div class="d-flex flex-wrap gap-1">
-                                <span th:each="l : ${locations}" class="badge text-bg-light border text-dark"
-                                    th:text="${l.name}">Vị trí</span>
+                            <div class="sam-field-label mb-2">
+                                <span>Loại thiết bị <span class="sam-req">*</span></span>
+                                <span class="sam-optional" th:text="${#lists.size(categories)} + ' mục'">0 mục</span>
+                            </div>
+                            <div class="sam-chip-list">
+                                <span th:each="c : ${categories}" class="sam-chip" th:text="${c.name}">Loại</span>
                             </div>
                         </div>
-                        <div>
-                            <div class="fw-semibold mb-1">Tình trạng:</div>
-                            <code>GOOD</code> (Tốt), <code>FAIR</code> (Khá), <code>POOR</code> (Kém),
-                            <code>DAMAGED</code> (Hư hỏng).
-                            Ngày tháng dùng định dạng <code>dd/MM/yyyy</code>.
+
+                        <div class="mb-3 pt-3 border-top">
+                            <div class="sam-field-label mb-2">
+                                <span>Vị trí / Phòng lưu trữ</span>
+                                <span class="sam-optional" th:text="${#lists.size(locations)} + ' vị trí'">0 vị trí</span>
+                            </div>
+                            <div class="sam-chip-list" style="max-height: 170px; overflow-y: auto;">
+                                <span th:each="l : ${locations}" class="sam-chip" th:text="${l.name}">Vị trí</span>
+                            </div>
+                        </div>
+
+                        <div class="pt-3 border-top small">
+                            <div class="sam-field-label mb-2">Mã tình trạng hỗ trợ</div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <span class="sam-chip"><code>GOOD</code> Tốt</span>
+                                <span class="sam-chip"><code>FAIR</code> Khá</span>
+                                <span class="sam-chip"><code>POOR</code> Kém</span>
+                                <span class="sam-chip"><code>DAMAGED</code> Hư hỏng</span>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -85,41 +159,48 @@
         </div>
 
         <!-- Import Result Report -->
-        <div class="card mt-4" th:if="${importResult != null}">
-            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <span><i class="bi bi-clipboard-data me-2 text-primary"></i>Kết quả nhập liệu</span>
-                <div class="d-flex gap-2 small">
-                    <span class="badge text-bg-secondary" th:text="'Tổng dòng: ' + ${importResult.totalRows}">0</span>
-                    <span class="badge text-bg-success" th:text="'Thành công: ' + ${importResult.successCount}">0</span>
-                    <span class="badge text-bg-danger" th:text="'Lỗi: ' + ${importResult.errorCount}">0</span>
+        <div class="sam-form-card mt-4" th:if="${importResult != null}">
+            <div class="sam-form-section">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div class="sam-form-section-head mb-0">
+                        <span class="sam-section-badge"><i class="bi bi-clipboard-data"></i></span>
+                        <div>
+                            <h2 class="sam-section-title">Kết quả xử lý tệp Excel</h2>
+                            <p class="sam-section-desc">Tổng hợp số dòng thành công và danh sách lỗi cần chỉnh sửa (nếu có).</p>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 small">
+                        <span class="badge text-bg-secondary" th:text="'Tổng dòng: ' + ${importResult.totalRows}">0</span>
+                        <span class="badge text-bg-success" th:text="'Thành công: ' + ${importResult.successCount}">0</span>
+                        <span class="badge text-bg-danger" th:text="'Lỗi: ' + ${importResult.errorCount}">0</span>
+                    </div>
                 </div>
-            </div>
-            <div class="card-body">
+
                 <div th:if="${!#lists.isEmpty(importResult.createdCodes)}" class="mb-3">
-                    <div class="small fw-semibold mb-1">Các mã thiết bị vừa được tạo:</div>
+                    <div class="sam-field-label mb-2">Các mã thiết bị vừa được tạo</div>
                     <div class="d-flex flex-wrap gap-1">
                         <span th:each="code : ${importResult.createdCodes}"
-                            class="badge bg-success-subtle text-success border" th:text="${code}">TB-2026-00041</span>
+                              class="badge bg-success-subtle text-success border" th:text="${code}">TB-2026-00041</span>
                     </div>
                 </div>
 
                 <div th:if="${!#lists.isEmpty(importResult.errors)}">
-                    <div class="small fw-semibold text-danger mb-2">Chi tiết lỗi theo từng dòng:</div>
+                    <div class="sam-field-label text-danger mb-2">Chi tiết lỗi theo từng dòng</div>
                     <div class="table-responsive">
                         <table class="table table-sm table-bordered mb-0 small">
                             <thead class="table-danger">
-                                <tr>
-                                    <th style="width: 90px;">Dòng Excel</th>
-                                    <th style="width: 260px;">Tên thiết bị</th>
-                                    <th>Nguyên nhân lỗi</th>
-                                </tr>
+                            <tr>
+                                <th style="width: 100px;">Dòng Excel</th>
+                                <th style="width: 260px;">Tên thiết bị</th>
+                                <th>Nguyên nhân lỗi</th>
+                            </tr>
                             </thead>
                             <tbody>
-                                <tr th:each="err : ${importResult.errors}">
-                                    <td class="fw-bold text-center" th:text="${err.rowNumber}">2</td>
-                                    <td th:text="${err.assetName ?: '(Trống)'}">-</td>
-                                    <td class="text-danger" th:text="${err.message}">Lỗi</td>
-                                </tr>
+                            <tr th:each="err : ${importResult.errors}">
+                                <td class="fw-bold text-center" th:text="${err.rowNumber}">2</td>
+                                <td th:text="${err.assetName ?: '(Trống)'}">-</td>
+                                <td class="text-danger" th:text="${err.message}">Lỗi</td>
+                            </tr>
                             </tbody>
                         </table>
                     </div>
@@ -127,6 +208,7 @@
             </div>
         </div>
     </div>
+</div>
 </body>
 
 </html>

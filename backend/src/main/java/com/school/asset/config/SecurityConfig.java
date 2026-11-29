@@ -62,7 +62,7 @@ public class SecurityConfig {
                                 .addFilterBefore(loginRateLimitFilter, UsernamePasswordAuthenticationFilter.class)
                                 .authorizeHttpRequests(auth -> auth
                                                 // Public resources and health endpoint
-                                                .requestMatchers("/login", "/css/**", "/js/**", "/img/**", "/images/**",
+                                                .requestMatchers("/login", "/register", "/register/**", "/css/**", "/js/**", "/img/**", "/images/**",
                                                                 "/favicon.ico",
                                                                 "/error", "/error/**", "/actuator/health")
                                                 .permitAll()

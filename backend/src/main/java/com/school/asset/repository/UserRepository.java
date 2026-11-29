@@ -2,6 +2,7 @@
 package com.school.asset.repository;
 
 import com.school.asset.entity.User;
+import com.school.asset.entity.enums.ApprovalStatus;
 import com.school.asset.entity.enums.Role;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -23,6 +24,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByUsernameIgnoreCase(String username);
 
     @EntityGraph(attributePaths = "department")
+    Optional<User> findByEmailIgnoreCase(String email);
+
+    @EntityGraph(attributePaths = "department")
     Optional<User> findWithDepartmentById(Long id);
 
     boolean existsByUsernameIgnoreCase(String username);
@@ -39,6 +43,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     List<User> findByEnabledTrueOrderByFullNameAsc();
 
     long countByRoleAndEnabledTrue(Role role);
+
+    long countByApprovalStatus(ApprovalStatus approvalStatus);
 
     long countByDepartmentId(Long departmentId);
 
@@ -63,12 +69,16 @@ public interface UserRepository extends JpaRepository<User, Long> {
                    OR LOWER(u.fullName) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR LOWER(COALESCE(u.email, '')) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                   OR LOWER(COALESCE(u.campus, '')) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                   OR LOWER(COALESCE(u.teachingSubject, '')) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR LOWER(COALESCE(d.name, '')) LIKE LOWER(CONCAT('%', :keyword, '%')))
               AND (:role IS NULL OR u.role = :role)
               AND (:enabled IS NULL OR u.enabled = :enabled)
+              AND (:approvalStatus IS NULL OR u.approvalStatus = :approvalStatus)
             """)
     Page<User> searchUsers(@Param("keyword") String keyword,
                            @Param("role") Role role,
                            @Param("enabled") Boolean enabled,
+                           @Param("approvalStatus") ApprovalStatus approvalStatus,
                            Pageable pageable);
 }

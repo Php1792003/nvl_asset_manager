@@ -1,0 +1,211 @@
+<!-- backend/src/main/resources/templates/auth/verify-email.html -->
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xác nhận Email - School Asset Manager</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/images/logo-mark.svg}">
+    <link rel="alternate icon" type="image/png" th:href="@{/images/favicon-64.png}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+          crossorigin="anonymous">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+          rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="sam-login-body">
+
+<div class="sam-login-wrapper">
+    <!-- Left Hero Panel -->
+    <section class="sam-login-hero">
+        <div class="sam-login-hero-content my-auto">
+            <div class="d-flex align-items-center gap-3 mb-4">
+                <img th:src="@{/images/logo-icon-256.png}" alt="Logo Trường THCS Nguyễn Văn Linh" class="sam-logo-img sam-logo-img-lg">
+                <div>
+                    <div class="fw-bold fs-5 lh-sm text-white">School Asset Manager</div>
+                    <div class="small text-white-50" th:text="${schoolName ?: 'Hệ thống quản lý cơ sở vật chất'}">
+                        Hệ thống quản lý cơ sở vật chất
+                    </div>
+                </div>
+            </div>
+
+            <span class="badge rounded-pill px-3 py-2 mb-3 fw-medium"
+                  style="background: rgba(59, 130, 246, 0.22); color: #bfdbfe; border: 1px solid rgba(147, 197, 253, 0.28); font-size: 0.78rem;">
+                <i class="bi bi-envelope-check me-1"></i>Bước 2 / 3 · Xác thực địa chỉ email
+            </span>
+
+            <h1 class="sam-auth-hero-title mb-3">
+                Xác nhận email &amp; chờ<br>Ban Giám hiệu phê duyệt
+            </h1>
+            <p class="text-white-50 mb-4" style="font-size: 0.92rem; line-height: 1.65;">
+                Nhằm bảo đảm an toàn dữ liệu cơ sở vật chất nhà trường, mọi tài khoản đăng ký mới đều trải qua xác thực email và phê duyệt từ Ban Giám hiệu.
+            </p>
+
+            <div class="d-flex flex-column gap-3">
+                <div class="sam-login-feature">
+                    <div class="sam-login-feature-icon" style="background: rgba(16, 185, 129, 0.25); color: #6ee7b7;">
+                        <i class="bi bi-check-lg"></i>
+                    </div>
+                    <div>
+                        <div class="fw-semibold text-white mb-1" style="font-size: 0.9rem;">1. Điền thông tin đăng ký</div>
+                        <div class="text-white-50" style="font-size: 0.8rem;">Đã tiếp nhận họ tên, điểm trường và môn giảng dạy.</div>
+                    </div>
+                </div>
+
+                <div class="sam-login-feature" style="border-color: rgba(96, 165, 250, 0.55); background: rgba(59, 130, 246, 0.16);">
+                    <div class="sam-login-feature-icon">
+                        <i class="bi bi-key-fill"></i>
+                    </div>
+                    <div>
+                        <div class="fw-semibold text-white mb-1" style="font-size: 0.9rem;">2. Nhập mã xác nhận 6 chữ số</div>
+                        <div class="text-white-50" style="font-size: 0.8rem;">Kiểm tra hộp thư đến (hoặc mục Thư rác) và nhập mã gồm 6 chữ số.</div>
+                    </div>
+                </div>
+
+                <div class="sam-login-feature">
+                    <div class="sam-login-feature-icon" style="background: rgba(245, 158, 11, 0.2); color: #fcd34d;">
+                        <i class="bi bi-person-check-fill"></i>
+                    </div>
+                    <div>
+                        <div class="fw-semibold text-white mb-1" style="font-size: 0.9rem;">3. Ban Giám hiệu phê duyệt</div>
+                        <div class="text-white-50" style="font-size: 0.8rem;">Hệ thống gửi email thông báo kích hoạt ngay khi Ban Giám hiệu duyệt.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sam-login-hero-content pt-3 mt-4 border-top border-white border-opacity-10 d-flex flex-wrap justify-content-between align-items-center gap-2 text-white-50" style="font-size: 0.8rem;">
+            <span><i class="bi bi-shield-lock me-1 text-info"></i>Quy trình xác thực 2 lớp an toàn</span>
+            <span>Hiệu lực mã: <span th:text="${otpExpireMinutes ?: 15}">15</span> phút</span>
+        </div>
+    </section>
+
+    <!-- Right OTP Form Panel -->
+    <main class="sam-login-panel">
+        <div class="sam-login-box" style="max-width: 450px;">
+            <div class="d-flex d-lg-none align-items-center gap-3 mb-4 pb-3 border-bottom">
+                <img th:src="@{/images/logo-icon-256.png}" alt="Logo Trường THCS Nguyễn Văn Linh" class="sam-logo-img" style="width: 44px; height: 44px;">
+                <div>
+                    <div class="fw-bold fs-6 text-dark">School Asset Manager</div>
+                    <div class="small text-muted" th:text="${schoolName ?: 'Hệ thống quản lý cơ sở vật chất'}"></div>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle mb-2 px-2 py-1 fw-semibold" style="font-size: 0.76rem;">
+                    <i class="bi bi-envelope-paper me-1"></i>Xác thực email
+                </span>
+                <h2 class="fw-bold text-dark mb-1" style="font-size: 1.5rem;">Nhập mã xác nhận</h2>
+                <p class="text-muted mb-0" style="font-size: 0.87rem;">
+                    Nhập mã OTP 6 chữ số đã gửi về email của bạn để hoàn tất xác thực và chuyển hồ sơ tới Ban Giám hiệu duyệt.
+                </p>
+            </div>
+
+            <div th:if="${verifyInfo != null}"
+                 class="alert alert-info d-flex align-items-start gap-2 small py-2 px-3 mb-3" role="alert">
+                <i class="bi bi-envelope-check-fill mt-1 flex-shrink-0"></i>
+                <span th:text="${verifyInfo}">Đã gửi mã xác nhận</span>
+            </div>
+
+            <div th:if="${verifyError != null}"
+                 class="alert alert-danger d-flex align-items-start gap-2 small py-2 px-3 mb-3" role="alert">
+                <i class="bi bi-exclamation-octagon-fill mt-1 flex-shrink-0"></i>
+                <span th:text="${verifyError}">Lỗi xác nhận</span>
+            </div>
+
+            <form th:action="@{/register/verify}" th:object="${verifyForm}" method="post" id="verifyEmailForm" novalidate>
+                <div class="mb-3">
+                    <label for="email" class="sam-auth-label">
+                        <span>Email đã đăng ký <span class="text-danger">*</span></span>
+                    </label>
+                    <div class="input-group sam-login-input-group">
+                        <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                        <input type="email" id="email" th:field="*{email}"
+                               class="form-control"
+                               th:classappend="${#fields.hasErrors('email')} ? ' is-invalid'"
+                               placeholder="VD: giaovien@gmail.com" required autocomplete="email">
+                        <div class="invalid-feedback" th:errors="*{email}"></div>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="code" class="sam-auth-label">
+                        <span>Mã xác nhận (6 chữ số) <span class="text-danger">*</span></span>
+                        <span class="text-muted fw-normal" style="font-size: 0.75rem;">
+                            Hiệu lực <span th:text="${otpExpireMinutes ?: 15}">15</span> phút
+                        </span>
+                    </label>
+                    <input type="text" id="code" th:field="*{code}"
+                           class="form-control text-center fw-bold"
+                           th:classappend="${#fields.hasErrors('code')} ? ' is-invalid'"
+                           style="font-size: 1.65rem; letter-spacing: 0.45em; padding: 0.65rem 1rem; font-family: 'Courier New', monospace;"
+                           placeholder="000000" maxlength="6" inputmode="numeric" pattern="[0-9]{6}"
+                           required autofocus autocomplete="one-time-code">
+                    <div class="invalid-feedback text-center" th:errors="*{code}"></div>
+                </div>
+
+                <button type="submit" id="verifySubmitBtn" class="btn btn-primary w-100 py-2 fw-semibold"
+                        style="height: 46px; font-size: 0.96rem;">
+                    <i class="bi bi-shield-check me-1"></i>Xác nhận email
+                </button>
+            </form>
+
+            <!-- Resend OTP Form -->
+            <div class="mt-3 pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span class="small text-muted">Chưa nhận được mã?</span>
+                <form th:action="@{/register/resend-code}" method="post" class="m-0" id="resendOtpForm">
+                    <input type="hidden" name="email" id="resendEmailHidden" th:value="${verifyForm.email}">
+                    <button type="submit" class="btn btn-link btn-sm p-0 fw-semibold text-decoration-none">
+                        <i class="bi bi-arrow-clockwise me-1"></i>Gửi lại mã xác nhận
+                    </button>
+                </form>
+            </div>
+
+            <div class="mt-4 pt-3 border-top text-center">
+                <a th:href="@{/login}" class="small fw-semibold text-secondary text-decoration-none">
+                    <i class="bi bi-arrow-left me-1"></i>Quay lại trang đăng nhập
+                </a>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+        crossorigin="anonymous"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const codeInput = document.getElementById('code');
+    const emailInput = document.getElementById('email');
+    const resendHidden = document.getElementById('resendEmailHidden');
+    const form = document.getElementById('verifyEmailForm');
+    const submitBtn = document.getElementById('verifySubmitBtn');
+
+    if (codeInput) {
+        codeInput.addEventListener('input', function () {
+            this.value = this.value.replace(/\D/g, '').slice(0, 6);
+        });
+    }
+    if (emailInput && resendHidden) {
+        emailInput.addEventListener('input', function () {
+            resendHidden.value = this.value.trim();
+        });
+    }
+    if (form && submitBtn) {
+        form.addEventListener('submit', function () {
+            if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
+                return;
+            }
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Đang kiểm tra mã...';
+        });
+    }
+});
+</script>
+</body>
+</html>

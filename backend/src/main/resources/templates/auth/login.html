@@ -23,8 +23,8 @@
 <div class="sam-login-wrapper">
     <!-- Left Executive Hero Panel -->
     <section class="sam-login-hero">
-        <div class="sam-login-hero-content">
-            <div class="d-flex align-items-center gap-3 mb-5">
+        <div class="sam-login-hero-content my-auto">
+            <div class="d-flex align-items-center gap-3 mb-4">
                 <img th:src="@{/images/logo-icon-256.png}" alt="Logo Trường THCS Nguyễn Văn Linh" class="sam-logo-img sam-logo-img-lg">
                 <div>
                     <div class="fw-bold fs-5 lh-sm text-white">School Asset Manager</div>
@@ -35,14 +35,14 @@
             </div>
 
             <span class="badge rounded-pill px-3 py-2 mb-3 fw-medium"
-                  style="background: rgba(59, 130, 246, 0.22); color: #bfdbfe; border: 1px solid rgba(147, 197, 253, 0.25);">
+                  style="background: rgba(59, 130, 246, 0.22); color: #bfdbfe; border: 1px solid rgba(147, 197, 253, 0.25); font-size: 0.78rem;">
                 <i class="bi bi-stars me-1"></i>Nền tảng quản trị thiết bị QR &amp; AI
             </span>
 
-            <h1 class="display-6 fw-bold text-white mb-3" style="line-height: 1.24; letter-spacing: -0.02em;">
-                Quản lý tài sản trường học minh bạch, nhanh chóng &amp; chủ động
+            <h1 class="sam-auth-hero-title mb-3">
+                Quản lý tài sản trường học<br>minh bạch, nhanh chóng &amp; chủ động
             </h1>
-            <p class="text-white-50 mb-4" style="font-size: 0.96rem; line-height: 1.65;">
+            <p class="text-white-50 mb-4" style="font-size: 0.92rem; line-height: 1.65;">
                 Số hóa toàn bộ vòng đời thiết bị từ cấp phát, thu hồi, kiểm kê định kỳ cho tới phân tích sức khỏe và dự báo bảo trì thông minh.
             </p>
 
@@ -117,6 +117,26 @@
             </div>
 
             <!-- Feedback Alerts -->
+            <div th:if="${loginSuccess != null}"
+                 class="alert alert-success d-flex align-items-start gap-2 small py-2 px-3 mb-3" role="alert">
+                <i class="bi bi-check-circle-fill mt-1 flex-shrink-0"></i>
+                <span th:text="${loginSuccess}">Đăng ký thành công</span>
+            </div>
+
+            <div th:if="${loginWarning != null}"
+                 class="alert alert-warning d-flex flex-column gap-2 small py-2 px-3 mb-3" role="alert">
+                <div class="d-flex align-items-start gap-2">
+                    <i class="bi bi-hourglass-split mt-1 flex-shrink-0"></i>
+                    <span th:text="${loginWarning}">Tài khoản đang chờ xác nhận hoặc phê duyệt</span>
+                </div>
+                <div th:if="${unverifiedEmail != null}">
+                    <a th:href="@{/register/verify(email=${unverifiedEmail})}"
+                       class="btn btn-warning btn-sm fw-semibold">
+                        <i class="bi bi-key me-1"></i>Nhập mã xác nhận email ngay
+                    </a>
+                </div>
+            </div>
+
             <div th:if="${loginError != null}"
                  class="alert alert-danger d-flex align-items-start gap-2 small py-2 px-3 mb-3" role="alert">
                 <i class="bi bi-exclamation-octagon-fill mt-1 flex-shrink-0"></i>
@@ -132,11 +152,11 @@
             <!-- Login Form -->
             <form th:action="@{/login}" method="post" id="samLoginForm">
                 <div class="mb-3">
-                    <label for="username" class="form-label fw-semibold small text-dark">Tên đăng nhập</label>
+                    <label for="username" class="form-label fw-semibold small text-dark">Tên đăng nhập hoặc Email</label>
                     <div class="input-group sam-login-input-group">
                         <span class="input-group-text"><i class="bi bi-person"></i></span>
                         <input type="text" class="form-control" id="username" name="username"
-                               placeholder="Nhập tên đăng nhập (VD: admin)" required autofocus autocomplete="username">
+                               placeholder="Nhập tên đăng nhập hoặc email" required autofocus autocomplete="username">
                     </div>
                 </div>
 
@@ -160,61 +180,12 @@
                 </button>
             </form>
 
-            <!-- Collapsible Quick-Fill Demo Accounts -->
-            <div class="mt-4 pt-3 border-top">
-                <button class="btn btn-link btn-sm text-decoration-none p-0 text-secondary w-100 text-start d-flex justify-content-between align-items-center fw-semibold"
-                        type="button" data-bs-toggle="collapse" data-bs-target="#demoAccounts"
-                        aria-expanded="false" aria-controls="demoAccounts" id="demoAccountsToggle">
-                    <span><i class="bi bi-key me-1 text-primary"></i>Tài khoản dùng thử (nhấn để điền nhanh)</span>
-                    <i class="bi bi-chevron-down small"></i>
-                </button>
-
-                <div class="collapse mt-3" id="demoAccounts">
-                    <div class="d-flex flex-column gap-2">
-                        <button type="button" class="sam-demo-card" data-demo-user="admin" data-demo-pass="Demo@123">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <div class="fw-semibold small text-dark">Ban giám hiệu</div>
-                                    <div class="text-muted" style="font-size: 0.74rem;">Toàn quyền quản trị &amp; phê duyệt</div>
-                                </div>
-                                <div class="text-end">
-                                    <span class="badge text-bg-danger mb-1">ADMIN</span>
-                                    <div><code class="small">admin</code></div>
-                                </div>
-                            </div>
-                        </button>
-
-                        <button type="button" class="sam-demo-card" data-demo-user="manager" data-demo-pass="Demo@123">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <div class="fw-semibold small text-dark">Quản lý thiết bị</div>
-                                    <div class="text-muted" style="font-size: 0.74rem;">Cấp phát QR, kiểm kê, bảo trì</div>
-                                </div>
-                                <div class="text-end">
-                                    <span class="badge text-bg-primary mb-1">MANAGER</span>
-                                    <div><code class="small">manager</code></div>
-                                </div>
-                            </div>
-                        </button>
-
-                        <button type="button" class="sam-demo-card" data-demo-user="teacher" data-demo-pass="Demo@123">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <div class="fw-semibold small text-dark">Giáo viên</div>
-                                    <div class="text-muted" style="font-size: 0.74rem;">Xem thiết bị đang mượn, gia hạn, báo hỏng</div>
-                                </div>
-                                <div class="text-end">
-                                    <span class="badge text-bg-success mb-1">TEACHER</span>
-                                    <div><code class="small">teacher</code></div>
-                                </div>
-                            </div>
-                        </button>
-
-                        <div class="text-muted text-center" style="font-size: 0.74rem;">
-                            Mật khẩu chung môi trường demo: <code>Demo@123</code>
-                        </div>
-                    </div>
-                </div>
+            <!-- Self-Registration CTA -->
+            <div class="mt-4 pt-3 border-top text-center">
+                <p class="small text-muted mb-2">Giáo viên chưa có tài khoản trên hệ thống?</p>
+                <a th:href="@{/register}" class="btn btn-outline-primary w-100 py-2 fw-semibold">
+                    <i class="bi bi-person-plus me-1"></i>Đăng ký tài khoản mới
+                </a>
             </div>
 
             <p class="text-center text-muted mt-4 mb-0" style="font-size: 0.75rem;">
@@ -230,7 +201,6 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const form = document.getElementById('samLoginForm');
-    const userInput = document.getElementById('username');
     const passInput = document.getElementById('password');
     const toggleBtn = document.getElementById('togglePasswordBtn');
     const toggleIcon = document.getElementById('togglePasswordIcon');
@@ -243,14 +213,6 @@ document.addEventListener('DOMContentLoaded', function () {
             toggleIcon.className = isPassword ? 'bi bi-eye-slash' : 'bi bi-eye';
         });
     }
-
-    document.querySelectorAll('.sam-demo-card[data-demo-user]').forEach(function (card) {
-        card.addEventListener('click', function () {
-            if (userInput) userInput.value = card.getAttribute('data-demo-user') || '';
-            if (passInput) passInput.value = card.getAttribute('data-demo-pass') || '';
-            if (submitBtn) submitBtn.focus();
-        });
-    });
 
     if (form && submitBtn) {
         form.addEventListener('submit', function () {

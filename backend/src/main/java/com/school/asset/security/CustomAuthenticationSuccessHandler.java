@@ -37,6 +37,10 @@ public class CustomAuthenticationSuccessHandler extends SavedRequestAwareAuthent
         String ip = SecurityUtils.resolveClientIp(request);
         String username = authentication.getName();
         loginRateLimitService.recordSuccess(ip, username);
+        String submitted = request.getParameter("username");
+        if (submitted != null && !submitted.isBlank() && !submitted.equalsIgnoreCase(username)) {
+            loginRateLimitService.recordSuccess(ip, submitted);
+        }
 
         if (authentication.getPrincipal() instanceof CustomUserDetails details) {
             userRepository.findById(details.getId()).ifPresent(user -> {

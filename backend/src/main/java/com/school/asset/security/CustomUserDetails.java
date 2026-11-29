@@ -2,6 +2,7 @@
 package com.school.asset.security;
 
 import com.school.asset.entity.User;
+import com.school.asset.entity.enums.ApprovalStatus;
 import com.school.asset.entity.enums.Role;
 import lombok.Getter;
 import org.springframework.security.core.GrantedAuthority;
@@ -39,7 +40,9 @@ public class CustomUserDetails implements UserDetails {
         this.email = user.getEmail();
         this.role = user.getRole();
         this.departmentName = user.getDepartment() != null ? user.getDepartment().getName() : null;
-        this.enabled = user.isEnabled();
+        this.enabled = user.isEnabled()
+                && user.isEmailVerified()
+                && user.getApprovalStatus() == ApprovalStatus.APPROVED;
         this.authorities = List.of(new SimpleGrantedAuthority(user.getRole().getAuthority()));
     }
 

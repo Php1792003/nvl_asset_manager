@@ -136,7 +136,10 @@
                 <a class="nav-link" th:href="@{/admin/users}"
                    th:classappend="${currentPath != null and currentPath.startsWith('/admin/users')} ? ' active' : ''">
                     <i class="bi bi-people"></i>
-                    <span>Quản lý người dùng</span>
+                    <span class="flex-grow-1">Quản lý người dùng</span>
+                    <span class="badge rounded-pill text-bg-warning"
+                          th:if="${pendingApprovalUserCount != null and pendingApprovalUserCount > 0}"
+                          th:text="${pendingApprovalUserCount}">0</span>
                 </a>
             </li>
 

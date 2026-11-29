@@ -18,12 +18,14 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     @Override
     @Transactional(readOnly = true)
-    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        if (username == null || username.isBlank()) {
-            throw new UsernameNotFoundException("Tên đăng nhập không được để trống.");
+    public UserDetails loadUserByUsername(String identifier) throws UsernameNotFoundException {
+        if (identifier == null || identifier.isBlank()) {
+            throw new UsernameNotFoundException("Tên đăng nhập hoặc email không được để trống.");
         }
-        User user = userRepository.findByUsernameIgnoreCase(username.trim())
-                .orElseThrow(() -> new UsernameNotFoundException("Không tìm thấy tài khoản: " + username));
+        String key = identifier.trim();
+        User user = userRepository.findByUsernameIgnoreCase(key)
+                .or(() -> userRepository.findByEmailIgnoreCase(key))
+                .orElseThrow(() -> new UsernameNotFoundException("Không tìm thấy tài khoản: " + key));
         return new CustomUserDetails(user);
     }
 }

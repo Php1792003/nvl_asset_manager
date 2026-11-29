@@ -9,70 +9,128 @@
 </head>
 <body>
 <div layout:fragment="content">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h1 class="h4 fw-bold mb-1">Gửi phiếu báo hỏng thiết bị</h1>
-            <p class="text-muted small mb-0">Thông báo sự cố để Tổ Thiết bị kịp thời kiểm tra và sửa chữa</p>
+    <div class="sam-form-shell-md">
+        <div class="sam-form-header">
+            <div class="sam-form-header-main">
+                <div class="sam-form-header-icon tone-danger">
+                    <i class="bi bi-exclamation-octagon"></i>
+                </div>
+                <div>
+                    <h1 class="sam-form-title">Gửi phiếu báo hỏng thiết bị</h1>
+                    <p class="sam-form-subtitle">Thông báo nhanh sự cố kỹ thuật để Tổ Thiết bị tiếp nhận kiểm tra và khắc phục kịp thời.</p>
+                </div>
+            </div>
+            <a th:href="@{/damage-reports}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left"></i>Quay lại
+            </a>
         </div>
-        <a th:href="@{/damage-reports}" class="btn btn-outline-secondary btn-sm">
-            <i class="bi bi-arrow-left me-1"></i>Quay lại
-        </a>
-    </div>
 
-    <div class="card mx-auto" style="max-width: 720px;">
-        <div class="card-body">
+        <div class="sam-form-card">
             <form th:action="@{/damage-reports}" th:object="${form}" method="post" enctype="multipart/form-data" novalidate
                   data-confirm="Xác nhận gửi phiếu báo hỏng thiết bị tới Tổ Thiết bị để tiếp nhận xử lý?"
                   data-confirm-title="Xác nhận gửi báo hỏng"
                   data-confirm-ok="Gửi báo hỏng"
                   data-confirm-variant="danger">
-                <div class="mb-3">
-                    <label for="assetId" class="form-label small fw-semibold">
-                        Thiết bị gặp sự cố <span class="text-danger">*</span>
-                    </label>
-                    <select id="assetId" th:field="*{assetId}"
-                            class="form-select" th:classappend="${#fields.hasErrors('assetId')} ? ' is-invalid'" required>
-                        <option value="">-- Chọn thiết bị --</option>
-                        <option th:each="a : ${assets}" th:value="${a.id}"
-                                th:text="${a.assetCode} + ' - ' + ${a.name} + ' (' + ${a.status.label} + ')'"></option>
-                    </select>
-                    <div class="invalid-feedback" th:errors="*{assetId}"></div>
+
+                <!-- Section 1: Asset & Severity -->
+                <div class="sam-form-section">
+                    <div class="sam-form-section-head">
+                        <span class="sam-section-badge tone-danger">1</span>
+                        <div>
+                            <h2 class="sam-section-title">Thiết bị &amp; mức độ sự cố</h2>
+                            <p class="sam-section-desc">Chọn đúng mã thiết bị gặp lỗi và đánh giá mức độ ảnh hưởng đến việc giảng dạy.</p>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label for="assetId" class="sam-field-label">
+                                <span>Thiết bị gặp sự cố <span class="sam-req">*</span></span>
+                            </label>
+                            <div class="input-group sam-input-group">
+                                <span class="input-group-text"><i class="bi bi-pc-display"></i></span>
+                                <select id="assetId" th:field="*{assetId}"
+                                        class="form-select" th:classappend="${#fields.hasErrors('assetId')} ? ' is-invalid'" required>
+                                    <option value="">-- Chọn thiết bị --</option>
+                                    <option th:each="a : ${assets}" th:value="${a.id}"
+                                            th:text="${a.assetCode} + ' - ' + ${a.name} + ' (' + ${a.status.label} + ')'"></option>
+                                </select>
+                            </div>
+                            <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('assetId')}" th:errors="*{assetId}"></div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="severity" class="sam-field-label">
+                                <span>Mức độ hư hỏng <span class="sam-req">*</span></span>
+                            </label>
+                            <div class="input-group sam-input-group">
+                                <span class="input-group-text"><i class="bi bi-speedometer2"></i></span>
+                                <select id="severity" th:field="*{severity}"
+                                        class="form-select" th:classappend="${#fields.hasErrors('severity')} ? ' is-invalid'">
+                                    <option th:each="sv : ${severities}" th:value="${sv}" th:text="${sv.label}"></option>
+                                </select>
+                            </div>
+                            <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('severity')}" th:errors="*{severity}"></div>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="mb-3">
-                    <label for="severity" class="form-label small fw-semibold">
-                        Mức độ hư hỏng <span class="text-danger">*</span>
-                    </label>
-                    <select id="severity" th:field="*{severity}"
-                            class="form-select" th:classappend="${#fields.hasErrors('severity')} ? ' is-invalid'">
-                        <option th:each="sv : ${severities}" th:value="${sv}" th:text="${sv.label}"></option>
-                    </select>
-                    <div class="invalid-feedback" th:errors="*{severity}"></div>
+                <!-- Section 2: Description & Evidence Photo -->
+                <div class="sam-form-section sam-form-section-soft">
+                    <div class="sam-form-section-head">
+                        <span class="sam-section-badge tone-warning">2</span>
+                        <div>
+                            <h2 class="sam-section-title">Mô tả chi tiết &amp; hình ảnh hiện trạng</h2>
+                            <p class="sam-section-desc">Thông tin càng cụ thể giúp bộ phận kỹ thuật chuẩn bị đúng linh kiện thay thế.</p>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="sam-field-label">
+                            <span>Mô tả tình trạng hỏng <span class="sam-req">*</span></span>
+                        </label>
+                        <textarea id="description" th:field="*{description}" rows="4"
+                                  class="form-control" th:classappend="${#fields.hasErrors('description')} ? ' is-invalid'"
+                                  placeholder="Mô tả rõ biểu hiện lỗi (không lên nguồn, mờ hình, đứt dây...), phòng học đang sử dụng và thời điểm phát sinh..."></textarea>
+                        <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></div>
+                    </div>
+
+                    <div class="mb-0">
+                        <label for="imageFile" class="sam-field-label">
+                            <span>Ảnh chụp hiện trạng</span>
+                            <span class="sam-optional">Tùy chọn · JPG, PNG, WEBP &le; 5MB</span>
+                        </label>
+                        <label class="sam-dropzone tone-danger mb-0" for="imageFile">
+                            <input type="file" id="imageFile" name="imageFile"
+                                   accept=".jpg,.jpeg,.png,.webp,image/*" capture="environment" class="sam-dropzone-input">
+                            <div class="sam-dropzone-icon">
+                                <i class="bi bi-camera"></i>
+                            </div>
+                            <div class="sam-dropzone-body">
+                                <div class="sam-dropzone-title">Chụp ảnh trực tiếp hoặc chọn tệp từ thiết bị</div>
+                                <p class="sam-dropzone-sub">Đính kèm ảnh rõ vị trí hư hỏng giúp Tổ Thiết bị xác minh nhanh hơn</p>
+                                <span class="sam-dropzone-filebadge">
+                                    <i class="bi bi-check-circle-fill"></i>
+                                    <span class="sam-dropzone-filename"></span>
+                                </span>
+                            </div>
+                            <img class="sam-dropzone-preview" alt="Xem trước ảnh báo hỏng">
+                        </label>
+                    </div>
                 </div>
 
-                <div class="mb-3">
-                    <label for="description" class="form-label small fw-semibold">
-                        Mô tả chi tiết tình trạng hỏng <span class="text-danger">*</span>
-                    </label>
-                    <textarea id="description" th:field="*{description}" rows="4"
-                              class="form-control" th:classappend="${#fields.hasErrors('description')} ? ' is-invalid'"
-                              placeholder="Mô tả biểu hiện lỗi, vị trí phát sinh sự cố..."></textarea>
-                    <div class="invalid-feedback" th:errors="*{description}"></div>
-                </div>
-
-                <div class="mb-4">
-                    <label for="imageFile" class="form-label small fw-semibold">
-                        Ảnh chụp hiện trạng (tùy chọn, JPG/PNG/WEBP, tối đa 5MB)
-                    </label>
-                    <input type="file" id="imageFile" name="imageFile"
-                           accept=".jpg,.jpeg,.png,.webp,image/*" capture="environment" class="form-control">
-                </div>
-
-                <div class="d-flex justify-content-end gap-2">
-                    <a th:href="@{/damage-reports}" class="btn btn-outline-secondary">Hủy</a>
-                    <button type="submit" class="btn btn-danger">
-                        <i class="bi bi-send me-1"></i>Gửi báo hỏng
-                    </button>
+                <!-- Footer -->
+                <div class="sam-form-footer">
+                    <span class="sam-form-footer-note">
+                        <i class="bi bi-bell text-danger"></i>
+                        Thông báo sẽ được gửi ngay tới Cán bộ phụ trách thiết bị.
+                    </span>
+                    <div class="sam-form-footer-actions">
+                        <a th:href="@{/damage-reports}" class="btn btn-outline-secondary">Hủy bỏ</a>
+                        <button type="submit" class="btn btn-danger">
+                            <i class="bi bi-send"></i>Gửi báo hỏng
+                        </button>
+                    </div>
                 </div>
             </form>
         </div>
