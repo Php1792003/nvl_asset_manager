@@ -1,11 +1,18 @@
 // backend/src/main/java/com/school/asset/config/AppProperties.java
 package com.school.asset.config;
 
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.net.URI;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Strongly typed binding for custom {@code app.*} properties in application.yml.
@@ -15,11 +22,79 @@ import java.util.List;
 @ConfigurationProperties(prefix = "app")
 public class AppProperties {
 
-    private String baseUrl = "http://localhost:8080";
+    public static final String DEFAULT_BASE_URL = "https://thcsnguyenvanlinhcsvc.cloud";
+
+    private String baseUrl = DEFAULT_BASE_URL;
     private String schoolName = "Trường THCS Nguyễn Văn Linh";
     private String timezone = "Asia/Ho_Chi_Minh";
     private String dateFormat = "dd/MM/yyyy";
     private String datetimeFormat = "dd/MM/yyyy HH:mm";
+
+    /**
+     * Returns normalized public base URL without trailing slash.
+     * Never returns localhost/loopback URLs for QR codes or email links: if APP_BASE_URL is blank
+     * or accidentally left as localhost, resolves the active public HTTP request origin or falls back
+     * to {@link #DEFAULT_BASE_URL}.
+     */
+    public String resolvedBaseUrl() {
+        String configured = normalizeUrl(baseUrl);
+        if (configured == null || isLoopbackUrl(configured)) {
+            String publicRequestOrigin = resolveCurrentPublicRequestOrigin();
+            if (publicRequestOrigin != null) {
+                return publicRequestOrigin;
+            }
+            return DEFAULT_BASE_URL;
+        }
+        return configured;
+    }
+
+    private static String normalizeUrl(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        String trimmed = raw.trim();
+        while (trimmed.endsWith("/")) {
+            trimmed = trimmed.substring(0, trimmed.length() - 1);
+        }
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private static boolean isLoopbackUrl(String url) {
+        try {
+            String host = URI.create(url).getHost();
+            if (host == null || host.isBlank()) {
+                return false;
+            }
+            String lower = host.toLowerCase(Locale.ROOT);
+            return "localhost".equals(lower)
+                    || "127.0.0.1".equals(lower)
+                    || "0.0.0.0".equals(lower)
+                    || "::1".equals(lower)
+                    || "[::1]".equals(lower);
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
+    private static String resolveCurrentPublicRequestOrigin() {
+        try {
+            RequestAttributes attrs = RequestContextHolder.getRequestAttributes();
+            if (!(attrs instanceof ServletRequestAttributes servletAttrs)) {
+                return null;
+            }
+            HttpServletRequest request = servletAttrs.getRequest();
+            if (request == null) {
+                return null;
+            }
+            String origin = normalizeUrl(ServletUriComponentsBuilder.fromContextPath(request).build().toUriString());
+            if (origin != null && !isLoopbackUrl(origin)) {
+                return origin;
+            }
+        } catch (Exception ignored) {
+            // Outside an active HTTP servlet request (e.g. scheduled job or unit test).
+        }
+        return null;
+    }
 
     private Upload upload = new Upload();
     private AssetConfig asset = new AssetConfig();

@@ -132,7 +132,7 @@ management:
 # Application specific configuration
 # ---------------------------------------------------------------------------
 app:
-  base-url: ${APP_BASE_URL:http://localhost:8080}
+  base-url: ${APP_BASE_URL:https://thcsnguyenvanlinhcsvc.cloud}
   school-name: ${SCHOOL_NAME:Trường THCS Nguyễn Văn Linh}
   timezone: Asia/Ho_Chi_Minh
   date-format: dd/MM/yyyy

@@ -82,8 +82,9 @@ public class SecurityConfig {
                                                                 "^/assets/\\d+/health-history$"))
                                                 .authenticated()
 
-                                                // Asset management & QR printing/generation: MANAGER or ADMIN
-                                                .requestMatchers("/assets", "/assets/**").hasAnyRole("MANAGER", "ADMIN")
+                                                // Asset management, locations & QR printing/generation: MANAGER or ADMIN
+                                                .requestMatchers("/assets", "/assets/**", "/locations", "/locations/**")
+                                                .hasAnyRole("MANAGER", "ADMIN")
 
                                                 // Teacher / authenticated loan endpoints
                                                 .requestMatchers("/my-loans", "/my-loans/**").authenticated()

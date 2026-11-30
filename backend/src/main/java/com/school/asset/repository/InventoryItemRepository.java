@@ -38,4 +38,6 @@ public interface InventoryItemRepository extends JpaRepository<InventoryItem, Lo
     long countBySessionIdAndExpectedTrue(Long sessionId);
 
     long countBySessionIdAndResult(Long sessionId, InventoryResult result);
+
+    boolean existsByRegisteredLocationId(Long locationId);
 }

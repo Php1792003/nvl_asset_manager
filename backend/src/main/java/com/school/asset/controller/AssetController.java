@@ -93,8 +93,12 @@ public class AssetController {
     }
 
     @GetMapping("/new")
-    public String newAssetForm(Model model) {
-        model.addAttribute("form", new AssetForm());
+    public String newAssetForm(@RequestParam(required = false) Long locationId, Model model) {
+        AssetForm form = new AssetForm();
+        if (locationId != null) {
+            form.setLocationId(locationId);
+        }
+        model.addAttribute("form", form);
         populateFormOptions(model, false);
         return "assets/form";
     }

@@ -59,12 +59,7 @@ public class QrService {
      * Builds the canonical QR payload URL: {@code https://{host}/scan/{qr_token}}.
      */
     public String buildScanUrl(Asset asset) {
-        String baseUrl = appProperties.getBaseUrl();
-        if (baseUrl == null || baseUrl.isBlank()) {
-            baseUrl = "http://localhost:8080";
-        }
-        String normalizedBase = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
-        return normalizedBase + "/scan/" + asset.getQrToken();
+        return appProperties.resolvedBaseUrl() + "/scan/" + asset.getQrToken();
     }
 
     /**

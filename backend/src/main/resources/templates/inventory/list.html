@@ -106,6 +106,10 @@
                         <div class="mb-3">
                             <label for="locationId" class="sam-field-label">
                                 <span>Vị trí / Phòng cần kiểm kê <span class="sam-req">*</span></span>
+                                <a th:href="@{/locations/new(returnTo='/inventory')}"
+                                   class="small fw-semibold text-decoration-none text-primary">
+                                    <i class="bi bi-plus-circle me-1"></i>Thêm phòng mới
+                                </a>
                             </label>
                             <div class="input-group sam-input-group">
                                 <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>

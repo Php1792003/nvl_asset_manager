@@ -90,6 +90,16 @@ public interface AssetRepository extends JpaRepository<Asset, Long>, JpaSpecific
 
     long countByLocationIdAndDeletedFalse(Long locationId);
 
+    boolean existsByLocationId(Long locationId);
+
+    @Query("""
+            SELECT a.location.id, COUNT(a)
+            FROM Asset a
+            WHERE a.deleted = false AND a.location IS NOT NULL
+            GROUP BY a.location.id
+            """)
+    List<Object[]> countActiveAssetsByLocationId();
+
     @Query("""
             SELECT a.status, COUNT(a)
             FROM Asset a

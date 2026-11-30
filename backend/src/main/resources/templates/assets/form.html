@@ -77,7 +77,10 @@
                         <div class="col-md-6">
                             <label for="locationId" class="sam-field-label">
                                 <span>Vị trí / Phòng lưu trữ</span>
-                                <span class="sam-optional">Tùy chọn</span>
+                                <a th:href="@{/locations/new(returnTo='/assets/new')}"
+                                   class="small fw-semibold text-decoration-none text-primary">
+                                    <i class="bi bi-plus-circle me-1"></i>Thêm phòng mới
+                                </a>
                             </label>
                             <div class="input-group sam-input-group">
                                 <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>

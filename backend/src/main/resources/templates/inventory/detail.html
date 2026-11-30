@@ -100,9 +100,13 @@
             <div class="d-flex flex-wrap align-items-center gap-2">
                 <select id="invCameraSelect" class="form-select form-select-sm d-none" style="width: auto; max-width: 210px;"
                         aria-label="Chọn camera"></select>
+                <button type="button" id="switchInvCamBtn" class="btn btn-sm btn-outline-secondary d-none"
+                        title="Đổi ống kính camera">
+                    <i class="bi bi-arrow-repeat me-1"></i><span class="d-none d-sm-inline">Đổi camera</span>
+                </button>
                 <button type="button" id="toggleInvZoomBtn" class="btn btn-sm btn-outline-primary d-none"
                         title="Phóng vừa khung khi dùng camera dọc">
-                    <i class="bi bi-zoom-in"></i><span class="d-none d-sm-inline">Phóng vừa khung</span>
+                    <i class="bi bi-zoom-in me-1"></i><span class="d-none d-sm-inline">Phóng vừa khung</span>
                 </button>
                 <button type="button" id="toggleInvCamBtn" class="btn btn-sm btn-primary">
                     <i class="bi bi-camera-video me-1"></i>Bật camera quét
@@ -189,7 +193,8 @@
 </div>
 
 <th:block layout:fragment="scripts">
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"
+        onerror="this.onerror=null;this.src='https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const form = document.getElementById('invManualScanForm');
@@ -199,15 +204,27 @@ document.addEventListener('DOMContentLoaded', function () {
     const input = document.getElementById('invScanInput');
     const feedback = document.getElementById('invScanFeedback');
     const camBtn = document.getElementById('toggleInvCamBtn');
+    const switchBtn = document.getElementById('switchInvCamBtn');
     const zoomBtn = document.getElementById('toggleInvZoomBtn');
     const camSelect = document.getElementById('invCameraSelect');
     const readerEl = document.getElementById('inv-qr-reader');
 
     let qrScanner = null;
     let cameraActive = false;
+    let cameraStarting = false;
     let selectedCameraId = null;
+    let availableCameras = [];
+    let autoSwitchedOnce = false;
+    let watchdogTimer = null;
     let lastCode = '';
     let lastScanTime = 0;
+
+    function clearWatchdog() {
+        if (watchdogTimer) {
+            clearTimeout(watchdogTimer);
+            watchdogTimer = null;
+        }
+    }
 
     function playBeep(success) {
         try {
@@ -227,8 +244,11 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function computeQrBox(viewfinderWidth, viewfinderHeight) {
+        if (!viewfinderWidth || !viewfinderHeight) {
+            return { width: 190, height: 190 };
+        }
         const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
-        const size = Math.max(150, Math.min(230, Math.floor(minEdge * 0.68)));
+        const size = Math.max(140, Math.min(230, Math.floor(minEdge * 0.7)));
         return { width: size, height: size };
     }
 
@@ -297,36 +317,123 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    function loadCameras() {
-        if (!camSelect || typeof Html5Qrcode === 'undefined' || !Html5Qrcode.getCameras) return;
-        Html5Qrcode.getCameras().then(function (devices) {
-            if (!devices || devices.length <= 1) {
-                camSelect.classList.add('d-none');
-                return;
-            }
-            camSelect.innerHTML = '';
-            devices.forEach(function (d, idx) {
-                const opt = document.createElement('option');
-                opt.value = d.id;
-                opt.textContent = d.label || ('Camera ' + (idx + 1));
-                if (selectedCameraId && d.id === selectedCameraId) {
-                    opt.selected = true;
-                }
-                camSelect.appendChild(opt);
+    function getActiveVideoElement() {
+        return readerEl ? readerEl.querySelector('video') : null;
+    }
+
+    function ensureMobileVideoPlayback() {
+        const video = getActiveVideoElement();
+        if (!video) return null;
+        video.setAttribute('playsinline', 'true');
+        video.setAttribute('webkit-playsinline', 'true');
+        video.setAttribute('autoplay', 'true');
+        video.setAttribute('muted', 'true');
+        video.playsInline = true;
+        video.muted = true;
+        if (video.paused) {
+            video.play().catch(function () {});
+        }
+        return video;
+    }
+
+    function getActiveTrackDeviceId() {
+        const video = getActiveVideoElement();
+        if (!video || !video.srcObject || !video.srcObject.getVideoTracks) return null;
+        const tracks = video.srcObject.getVideoTracks();
+        if (!tracks || tracks.length === 0) return null;
+        const settings = tracks[0].getSettings ? tracks[0].getSettings() : null;
+        return settings && settings.deviceId ? settings.deviceId : null;
+    }
+
+    function refreshCameraListReadOnly() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+            return Promise.resolve([]);
+        }
+        return navigator.mediaDevices.enumerateDevices().then(function (devices) {
+            const videos = (devices || []).filter(function (d) {
+                return d.kind === 'videoinput' && d.deviceId;
             });
-            camSelect.classList.remove('d-none');
-        }).catch(function () { /* ignore camera list error */ });
+            availableCameras = videos;
+            const activeId = getActiveTrackDeviceId();
+            if (activeId) selectedCameraId = activeId;
+
+            if (videos.length <= 1) {
+                if (camSelect) camSelect.classList.add('d-none');
+                if (switchBtn) switchBtn.classList.add('d-none');
+                return videos;
+            }
+            if (camSelect) {
+                camSelect.innerHTML = '';
+                videos.forEach(function (d, idx) {
+                    const opt = document.createElement('option');
+                    opt.value = d.deviceId;
+                    opt.textContent = d.label || ('Camera ' + (idx + 1));
+                    if (selectedCameraId && d.deviceId === selectedCameraId) {
+                        opt.selected = true;
+                    }
+                    camSelect.appendChild(opt);
+                });
+                camSelect.classList.remove('d-none');
+            }
+            if (switchBtn) switchBtn.classList.remove('d-none');
+            return videos;
+        }).catch(function () { return []; });
+    }
+
+    function pickNextCameraId(currentId) {
+        if (!availableCameras || availableCameras.length <= 1) return null;
+        const others = availableCameras.filter(function (c) { return c.deviceId !== currentId; });
+        if (others.length === 0) return null;
+        const preferredBack = others.find(function (c) {
+            const lbl = (c.label || '').toLowerCase();
+            return (lbl.includes('back') || lbl.includes('rear') || lbl.includes('environment'))
+                && !lbl.includes('wide') && !lbl.includes('macro') && !lbl.includes('depth') && !lbl.includes('tele');
+        });
+        if (preferredBack) return preferredBack.deviceId;
+        const curIdx = availableCameras.findIndex(function (c) { return c.deviceId === currentId; });
+        return availableCameras[(curIdx + 1) % availableCameras.length].deviceId;
+    }
+
+    function scheduleBlackScreenWatchdog() {
+        clearWatchdog();
+        watchdogTimer = setTimeout(function () {
+            if (!cameraActive) return;
+            const video = ensureMobileVideoPlayback();
+            const tracks = video && video.srcObject && video.srcObject.getVideoTracks ? video.srcObject.getVideoTracks() : [];
+            const trackDead = tracks.length > 0 && (tracks[0].readyState === 'ended' || tracks[0].muted);
+            const hasFrames = video && video.readyState >= 2 && video.videoWidth > 0 && !trackDead;
+            if (hasFrames) return;
+
+            refreshCameraListReadOnly().then(function () {
+                const nextId = pickNextCameraId(selectedCameraId || getActiveTrackDeviceId());
+                if (!autoSwitchedOnce && nextId) {
+                    autoSwitchedOnce = true;
+                    selectedCameraId = nextId;
+                    stopInvCamera().then(function () { startInvCamera(selectedCameraId); });
+                } else {
+                    feedback.className = 'alert alert-warning small py-2 mb-0';
+                    feedback.textContent = 'Camera chưa hiển thị hình ảnh. Hãy bấm "Đổi camera" ở góc trên hoặc nhập mã thiết bị ở ô bên trên.';
+                }
+            });
+        }, 2500);
     }
 
     function stopInvCamera() {
-        if (!qrScanner || !cameraActive) return Promise.resolve();
-        return qrScanner.stop().then(function () {
+        clearWatchdog();
+        if (!qrScanner || !cameraActive) {
+            cameraActive = false;
+            return Promise.resolve();
+        }
+        return qrScanner.stop().catch(function () {}).then(function () {
+            try { qrScanner.clear(); } catch (e) {}
             cameraActive = false;
             readerEl.classList.add('d-none');
             readerEl.classList.remove('is-active', 'is-zoomed');
+            if (switchBtn) switchBtn.classList.add('d-none');
+            if (camSelect) camSelect.classList.add('d-none');
             if (zoomBtn) {
                 zoomBtn.classList.add('d-none');
-                zoomBtn.innerHTML = '<i class="bi bi-zoom-in"></i><span class="d-none d-sm-inline">Phóng vừa khung</span>';
+                zoomBtn.innerHTML = '<i class="bi bi-zoom-in me-1"></i><span class="d-none d-sm-inline">Phóng vừa khung</span>';
             }
             if (camBtn) {
                 camBtn.className = 'btn btn-sm btn-primary';
@@ -336,35 +443,53 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function startInvCamera(cameraId) {
+        if (cameraStarting || cameraActive) return;
         if (typeof Html5Qrcode === 'undefined') {
             feedback.className = 'alert alert-warning small py-2 mb-0';
             feedback.textContent = 'Không tải được thư viện camera. Vui lòng dùng ô nhập mã tay.';
             return;
         }
+        cameraStarting = true;
+        clearWatchdog();
         readerEl.classList.remove('d-none');
         if (!qrScanner) {
-            qrScanner = new Html5Qrcode('inv-qr-reader');
+            qrScanner = new Html5Qrcode('inv-qr-reader', { verbose: false });
         }
-        const source = cameraId || { facingMode: 'environment' };
-        qrScanner.start(
-            source,
-            { fps: 10, qrbox: computeQrBox },
-            function (decoded) { submitScan(decoded); },
-            function () {}
-        ).then(function () {
-            cameraActive = true;
-            readerEl.classList.add('is-active');
-            if (zoomBtn) zoomBtn.classList.remove('d-none');
-            if (camBtn) {
-                camBtn.className = 'btn btn-sm btn-outline-danger';
-                camBtn.innerHTML = '<i class="bi bi-stop-circle me-1"></i>Tắt camera';
-            }
-            loadCameras();
-        }).catch(function () {
-            readerEl.classList.add('d-none');
-            readerEl.classList.remove('is-active');
-            feedback.className = 'alert alert-warning small py-2 mb-0';
-            feedback.textContent = 'Không mở được camera. Hãy nhập mã thiết bị ở ô bên trên.';
+
+        window.requestAnimationFrame(function () {
+            const source = cameraId || { facingMode: 'environment' };
+            const config = { fps: 10, qrbox: computeQrBox, disableFlip: false };
+            qrScanner.start(
+                source,
+                config,
+                function (decoded) { submitScan(decoded); },
+                function () {}
+            ).catch(function (err) {
+                const errName = (err && err.name) ? String(err.name) : String(err || '');
+                if (!cameraId && !/NotAllowedError|PermissionDenied/i.test(errName)) {
+                    return qrScanner.start({ facingMode: 'user' }, config, function (decoded) { submitScan(decoded); }, function () {});
+                }
+                throw err;
+            }).then(function () {
+                cameraStarting = false;
+                cameraActive = true;
+                readerEl.classList.add('is-active');
+                if (zoomBtn) zoomBtn.classList.remove('d-none');
+                if (camBtn) {
+                    camBtn.className = 'btn btn-sm btn-outline-danger';
+                    camBtn.innerHTML = '<i class="bi bi-stop-circle me-1"></i>Tắt camera';
+                }
+                ensureMobileVideoPlayback();
+                refreshCameraListReadOnly();
+                scheduleBlackScreenWatchdog();
+            }).catch(function () {
+                cameraStarting = false;
+                cameraActive = false;
+                readerEl.classList.add('d-none');
+                readerEl.classList.remove('is-active');
+                feedback.className = 'alert alert-warning small py-2 mb-0';
+                feedback.textContent = 'Không mở được camera. Hãy cấp quyền camera (hoặc mở bằng Chrome/Safari) hoặc nhập mã thiết bị ở ô bên trên.';
+            });
         });
     }
 
@@ -378,7 +503,20 @@ document.addEventListener('DOMContentLoaded', function () {
             if (cameraActive) {
                 stopInvCamera();
             } else {
+                autoSwitchedOnce = false;
                 startInvCamera(selectedCameraId);
+            }
+        });
+    }
+
+    if (switchBtn) {
+        switchBtn.addEventListener('click', function () {
+            const nextId = pickNextCameraId(selectedCameraId || getActiveTrackDeviceId());
+            if (!nextId) return;
+            selectedCameraId = nextId;
+            autoSwitchedOnce = true;
+            if (cameraActive) {
+                stopInvCamera().then(function () { startInvCamera(selectedCameraId); });
             }
         });
     }
@@ -387,19 +525,26 @@ document.addEventListener('DOMContentLoaded', function () {
         zoomBtn.addEventListener('click', function () {
             const zoomed = readerEl.classList.toggle('is-zoomed');
             zoomBtn.innerHTML = zoomed
-                ? '<i class="bi bi-zoom-out"></i><span class="d-none d-sm-inline">Khung mặc định</span>'
-                : '<i class="bi bi-zoom-in"></i><span class="d-none d-sm-inline">Phóng vừa khung</span>';
+                ? '<i class="bi bi-zoom-out me-1"></i><span class="d-none d-sm-inline">Khung mặc định</span>'
+                : '<i class="bi bi-zoom-in me-1"></i><span class="d-none d-sm-inline">Phóng vừa khung</span>';
         });
     }
 
     if (camSelect) {
         camSelect.addEventListener('change', function () {
             selectedCameraId = camSelect.value || null;
+            autoSwitchedOnce = true;
             if (cameraActive) {
                 stopInvCamera().then(function () { startInvCamera(selectedCameraId); });
             }
         });
     }
+
+    window.addEventListener('pagehide', function () {
+        if (qrScanner && cameraActive) {
+            try { qrScanner.stop(); } catch (e) {}
+        }
+    });
 });
 </script>
 </th:block>

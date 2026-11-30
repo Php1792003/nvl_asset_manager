@@ -56,6 +56,14 @@
             </li>
 
             <li class="nav-item">
+                <a class="nav-link" th:href="@{/locations}"
+                   th:classappend="${currentPath != null and currentPath.startsWith('/locations')} ? ' active' : ''">
+                    <i class="bi bi-door-open"></i>
+                    <span>Phòng học &amp; Vị trí</span>
+                </a>
+            </li>
+
+            <li class="nav-item">
                 <a class="nav-link" th:href="@{/loans}"
                    th:classappend="${currentPath != null and currentPath == '/loans'} ? ' active' : ''">
                     <i class="bi bi-arrow-left-right"></i>

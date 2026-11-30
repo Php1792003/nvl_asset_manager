@@ -22,6 +22,8 @@ public interface InventorySessionRepository extends JpaRepository<InventorySessi
     @EntityGraph(attributePaths = {"location", "startedBy"})
     List<InventorySession> findByStatusOrderByStartedAtDesc(InventoryStatus status);
 
+    boolean existsByLocationId(Long locationId);
+
     boolean existsByLocationIdAndStatus(Long locationId, InventoryStatus status);
 
     long countByStatus(InventoryStatus status);
